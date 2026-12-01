@@ -398,6 +398,18 @@
     }
 
     /* Ad containers stay below the player and never cover video controls. */
+    /* Keep advertisements in normal flow, separate from the video player. */
+    .ad-area, .ad-native, .ad-banner-wrap, .ad-banner {
+      position: relative;
+      z-index: 0;
+    }
+    .ad-area iframe { max-width: 100% !important; }
+    @media (max-width: 520px) {
+      .ad-area { padding-inline: 0; gap: 12px; }
+      .ad-banner-wrap, .ad-banner { width: 100%; max-width: 100%; }
+      .ad-banner iframe { width: 100% !important; max-width: 100% !important; }
+    }
+
     .ad-area {
       width: 100%;
       max-width: 100%;
@@ -599,7 +611,7 @@
 
           <!-- Adsterra Native Banner -->
           <div class="ad-native" id="container-b55783ba6f1ef2ad5e8905709d839e10"></div>
-          <script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/b55783ba6f1ef2ad5e8905709d839e10"></script>
+          <script async data-cfasync="false" src="https://bancadeltempoidea.org/21/b55783ba6f1ef2ad5e8905709d839e10"></script>
 
           <!-- Adsterra 468x60 Banner -->
           <div class="ad-banner-wrap">
@@ -622,6 +634,34 @@
           </script>
         </section>
       </section>
+
+      <!-- Optional intrusive Adsterra formats are disabled by default to protect video viewing. -->
+      <script>
+        (function () {
+          const ADSTERRA_OPTIONAL_UNITS = {
+            enableSocialBar: false,
+            enablePopunder: false
+          };
+
+          // Social Bar may overlay page content; keep disabled by default.
+          if (ADSTERRA_OPTIONAL_UNITS.enableSocialBar) {
+            const social = document.createElement("script");
+            social.async = true;
+            social.dataset.cfasync = "false";
+            social.src = "https://bancadeltempoidea.org/14/0c4be66b5f4068e8040562e67e345102";
+            document.body.appendChild(social);
+          }
+
+          // Popunder can open a new tab/window after user interaction; keep disabled by default.
+          if (ADSTERRA_OPTIONAL_UNITS.enablePopunder) {
+            const popunder = document.createElement("script");
+            popunder.async = true;
+            popunder.dataset.cfasync = "false";
+            popunder.src = "https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c";
+            document.body.appendChild(popunder);
+          }
+        })();
+      </script>
 
       <section class="movie-info-section container" id="movie-details-section">
         <div class="surface-card">
@@ -702,7 +742,7 @@
       <div class="container"><article class="legal-article surface-card">
         <span class="pill primary">Legal Disclosure</span>
         <h1 class="page-title">Privacy Policy</h1>
-        <p>FTG Box may embed YouTube videos. When you play an embedded video, YouTube may process technical information such as IP address, device details, and browser data according to Google's privacy policy. Update this policy to accurately describe every service, cookie, analytics tool, and advertising partner used by the live website.</p>
+        <p>FTG Box may embed YouTube videos and display advertisements provided by Adsterra. YouTube and advertising partners may process technical information such as IP address, device details, browser data, and use cookies or similar technologies according to their own privacy policies. Optional Social Bar and Popunder ad formats are disabled by default to reduce disruption while viewing videos.</p>
       </article></div>
     </section>
 
