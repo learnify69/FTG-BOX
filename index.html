@@ -397,6 +397,55 @@
       *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
     }
 
+    /* Ad containers stay below the player and never cover video controls. */
+    .ad-area {
+      width: 100%;
+      max-width: 100%;
+      margin: 22px auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      overflow: hidden;
+      contain: layout paint;
+    }
+    .ad-label {
+      color: var(--muted);
+      font-size: .68rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .ad-native {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .ad-native iframe, .ad-native img {
+      max-width: 100% !important;
+    }
+    .ad-banner-wrap {
+      width: min(468px, 100%);
+      min-height: 60px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    .ad-banner {
+      width: 468px;
+      max-width: 100%;
+      min-height: 60px;
+      overflow: hidden;
+    }
+    .ad-banner iframe {
+      display: block;
+      max-width: 100% !important;
+      border: 0;
+    }
+
     /* Additional mobile-first refinements */
     html, body { width: 100%; max-width: 100%; }
     body { -webkit-text-size-adjust: 100%; }
@@ -543,6 +592,35 @@
         <p class="player-footnote">
           Playback note: The video must allow embedding on external websites. Some videos may be unavailable because of the owner's embed settings, age restrictions, regional restrictions, or copyright rules.
         </p>
+
+        <!-- Non-intrusive Adsterra placements: below the video player -->
+        <section class="ad-area" aria-label="Advertisements">
+          <div class="ad-label">Advertisement</div>
+
+          <!-- Adsterra Native Banner -->
+          <div class="ad-native" id="container-b55783ba6f1ef2ad5e8905709d839e10"></div>
+          <script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/b55783ba6f1ef2ad5e8905709d839e10"></script>
+
+          <!-- Adsterra 468x60 Banner -->
+          <div class="ad-banner-wrap">
+            <div class="ad-banner" id="adsterra-banner-468x60"></div>
+          </div>
+          <script>
+            (function () {
+              window.atOptions = {
+                key: "404cbafb67039b0b3baed7cd5abd46af",
+                format: "iframe",
+                height: 60,
+                width: 468,
+                params: {}
+              };
+              var s = document.createElement("script");
+              s.dataset.cfasync = "false";
+              s.src = "https://bancadeltempoidea.org/22/404cbafb67039b0b3baed7cd5abd46af";
+              document.currentScript.parentNode.insertBefore(s, document.currentScript);
+            })();
+          </script>
+        </section>
       </section>
 
       <section class="movie-info-section container" id="movie-details-section">
