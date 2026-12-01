@@ -931,18 +931,25 @@
     })();
 
 
-    // Multi-signal detector with a full-page gate. The gate is released only after a clean re-check.
+    // Persistent ad-block gate: never expose the page while a re-check is running.
     (function setupAdBlockNotice() {
       const notice = document.getElementById('adblock-notice');
       const retry = document.getElementById('adblock-dismiss');
       if (!notice || !retry || !document.body) return;
 
-      let dismissed = false, detected = false, checking = false, checksRun = 0;
+      let detected = false, checking = false, checksRun = 0;
+      let gateActive = false, cleanPasses = 0, manualRecheck = false;
       const timers = [];
       const params = new URLSearchParams(location.search);
       const debug = params.get('adblockdebug') === '1';
       const failed = window.__ftgAdBlockSignals ? window.__ftgAdBlockSignals.failedScripts : [];
       const log = data => { if (debug) console.info('[FTG ad-check]', data); };
+      const baitNames = [
+        'adsbox','ad-placement','ad-banner','ad-unit','ad-container','ad-wrapper',
+        'adsbygoogle','text-ad','doubleclick','sponsor-ad','pub_300x250','ad-slot',
+        'ad-banner-728x90','ad-banner-300x250','ad-slot-1','ad-slot-2',
+        'adsbygoogle-noablate','adunit','ad-unit-container','advertisement'
+      ];
 
       function setLocked(locked) {
         document.body.classList.toggle('adblock-locked', locked);
@@ -956,8 +963,8 @@
       }
 
       function showNotice(reason, details) {
-        if (dismissed || detected) return;
         detected = true;
+        gateActive = true;
         notice.dataset.detection = reason;
         setLocked(true);
         log({ result: 'site-locked', reason, ...details });
@@ -967,22 +974,30 @@
         const el = document.createElement('div');
         el.className = name;
         el.setAttribute('aria-hidden', 'true');
-        el.style.cssText = 'position:absolute;left:-10000px;top:0;width:12px;height:12px;min-width:12px;min-height:12px;display:block;visibility:visible;opacity:1;pointer-events:none';
+        el.style.cssText = 'position:fixed!important;left:-10000px!important;top:0!important;width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:none!important';
         document.body.appendChild(el);
         return el;
       }
 
       function blocked(el) {
         if (!el || !el.isConnected) return true;
-        const s = getComputedStyle(el), r = el.getBoundingClientRect();
-        return s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0 || r.width < 2 || r.height < 2 || el.offsetWidth < 2 || el.offsetHeight < 2;
+        const style = getComputedStyle(el), rect = el.getBoundingClientRect();
+        return style.display === 'none' || style.visibility === 'hidden' ||
+          Number(style.opacity) === 0 || rect.width < 2 || rect.height < 2 ||
+          el.offsetWidth < 2 || el.offsetHeight < 2;
+      }
+
+      function scheduleNext() {
+        if (checksRun < 6) {
+          const delays = [1500, 2500, 4000, 6000, 8000];
+          timers.push(setTimeout(check, delays[checksRun - 1] || 8000));
+        }
       }
 
       function check() {
-        if (dismissed || detected || checking || !document.body) return;
+        if (checking || !document.body || (detected && !manualRecheck)) return;
         checking = true;
-        const names = ['adsbox','ad-placement','ad-banner','ad-unit','ad-container','ad-wrapper','adsbygoogle','text-ad','doubleclick','sponsor-ad','pub_300x250','ad-slot'];
-        const probes = names.map(makeProbe);
+        const probes = baitNames.map(makeProbe);
 
         requestAnimationFrame(() => requestAnimationFrame(() => {
           const baitCount = probes.filter(blocked).length;
@@ -990,36 +1005,60 @@
           checking = false;
           checksRun++;
 
+          // Do not erase failed requests: a button click cannot erase evidence of blocked ad scripts.
           const failedUrls = Array.from(new Set(failed));
-          const networkSignal = failedUrls.length >= 2;
-          const cosmeticSignal = baitCount >= 2;
-          log({ attempt: checksRun, blockedBaits: baitCount, failedAdScripts: failedUrls, networkSignal, cosmeticSignal });
+          const networkSignal = failedUrls.length >= 1;
+          const cosmeticSignal = baitCount >= 1;
+          const blockedNow = networkSignal || cosmeticSignal;
+          log({ attempt: checksRun, blockedBaits: baitCount, failedAdScripts: failedUrls, networkSignal, cosmeticSignal, gateActive, cleanPasses });
 
-          if (networkSignal || cosmeticSignal || (failedUrls.length >= 1 && baitCount >= 1)) {
-            const reason = networkSignal && cosmeticSignal ? 'network-and-cosmetic' : networkSignal ? 'ad-script-load-failure' : cosmeticSignal ? 'cosmetic-filter' : 'mixed-signals';
+          if (blockedNow) {
+            cleanPasses = 0;
+            manualRecheck = false;
+            const reason = networkSignal && cosmeticSignal ? 'network-and-cosmetic' : networkSignal ? 'ad-script-load-failure' : 'cosmetic-filter';
             showNotice(reason, { blockedBaits: baitCount, failedAdScripts: failedUrls });
             return;
           }
 
-          if (checksRun < 5) timers.push(setTimeout(check, [1800,3500,6000,9000][checksRun - 1] || 9000));
-          else if (detected) setLocked(true);
+          // If the page was gated, require two consecutive clean scans before unlocking.
+          if (gateActive) {
+            cleanPasses++;
+            if (cleanPasses >= 2) {
+              gateActive = false;
+              detected = false;
+              manualRecheck = false;
+              notice.removeAttribute('data-detection');
+              setLocked(false);
+              log({ result: 'unlocked-after-two-clean-checks' });
+              return;
+            }
+            manualRecheck = true;
+            scheduleNext();
+            return;
+          }
+
+          manualRecheck = false;
+          if (checksRun < 6) scheduleNext();
         }));
       }
 
       function start() {
-        if (!dismissed && !detected) timers.push(setTimeout(check, 1200));
+        timers.push(setTimeout(check, 1200));
       }
 
       retry.addEventListener('click', () => {
         if (checking) return;
+        // Keep the full-screen gate active throughout the re-check. Never briefly reveal the page.
+        gateActive = true;
         detected = false;
+        manualRecheck = true;
+        cleanPasses = 0;
         checksRun = 0;
-        failed.length = 0;
         timers.forEach(clearTimeout);
         timers.length = 0;
-        setLocked(false);
-        log({ action: 'manual-recheck-started' });
-        timers.push(setTimeout(check, 350));
+        setLocked(true);
+        log({ action: 'manual-recheck-started', retainedFailedScripts: Array.from(new Set(failed)) });
+        timers.push(setTimeout(check, 500));
       });
 
       if (params.get('adblocktest') === '1') {
@@ -1030,9 +1069,11 @@
       if (document.readyState === 'complete') start();
       else addEventListener('load', start, { once: true });
 
-      addEventListener('pageshow', () => { if (!dismissed && !detected && checksRun < 5) check(); });
+      addEventListener('pageshow', () => {
+        if (!detected && !checking && checksRun < 6) check();
+      });
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && !dismissed && !detected && checksRun < 5) check();
+        if (document.visibilityState === 'visible' && !detected && !checking && checksRun < 6) check();
       });
       addEventListener('pagehide', () => timers.forEach(clearTimeout), { once: true });
     })();
