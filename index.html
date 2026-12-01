@@ -529,19 +529,19 @@
         <div class="section-heading">
           <h2 class="section-title">Now Streaming</h2>
           <p class="section-subtitle">[FEATURED MOVIE TITLE] · Full-Length Stream</p>
-          <span class="stream-badge">Google Drive Embed</span>
+          <span class="stream-badge">YouTube Player</span>
         </div>
 
         <div class="player-shell">
           <div class="player-frame" id="video-player">
             <div class="player-placeholder" id="player-message">
-              <strong>Video player is loading…</strong>
-              <p>If the video does not appear, check the Drive file's sharing permissions and embed availability.</p>
+              <strong>YouTube video is not configured yet</strong>
+              <p>Add a YouTube video ID or video URL in the YOUTUBE_CONFIG section near the bottom of this file.</p>
             </div>
           </div>
         </div>
         <p class="player-footnote">
-          Playback note: Google Drive may apply bandwidth, playback, or concurrent-viewing limits. The file must be authorized for public embedding and viewers must have permission to access it.
+          Playback note: The video must allow embedding on external websites. Some videos may be unavailable because of the owner's embed settings, age restrictions, regional restrictions, or copyright rules.
         </p>
       </section>
 
@@ -624,7 +624,7 @@
       <div class="container"><article class="legal-article surface-card">
         <span class="pill primary">Legal Disclosure</span>
         <h1 class="page-title">Privacy Policy</h1>
-        <p>FTG Box may embed third-party video and advertising services. Those providers may process technical information such as IP address, device details, and browser data according to their own privacy policies. Update this policy to accurately describe every service, cookie, analytics tool, and advertising partner used by the live website.</p>
+        <p>FTG Box may embed YouTube videos. When you play an embedded video, YouTube may process technical information such as IP address, device details, and browser data according to Google's privacy policy. Update this policy to accurately describe every service, cookie, analytics tool, and advertising partner used by the live website.</p>
       </article></div>
     </section>
 
@@ -674,35 +674,73 @@
 
   <script>
     /*
-      VIDEO CONFIGURATION
-      Use a Google Drive file that you own or are licensed to embed.
-      Set its sharing permissions so the intended viewers can access it.
+      YOUTUBE VIDEO CONFIGURATION
+      Paste a YouTube video ID or full YouTube URL below.
+      Example ID: dQw4w9WgXcQ
+      The video owner must allow embedding on external websites.
     */
-    const VIDEO_CONFIG = {
-      googleDriveVideoId: "1qTzwCxHidZA_zvBbsrzQS5-Dvmee-bfq"
+    const YOUTUBE_CONFIG = {
+      youtubeVideoId: "YOUR_YOUTUBE_VIDEO_ID"
     };
 
-    // Create the responsive Google Drive embed.
+    // Accept either a YouTube video ID or a standard YouTube URL.
+    function getYouTubeVideoId(value) {
+      const input = String(value || "").trim();
+      if (!input || input === "YOUR_YOUTUBE_VIDEO_ID") return "";
+
+      // A plain YouTube video ID is 11 characters.
+      if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+
+      try {
+        const url = new URL(input);
+        const host = url.hostname.replace(/^www\\./, "").toLowerCase();
+        let id = "";
+
+        if (host === "youtu.be") {
+          id = url.pathname.split("/").filter(Boolean)[0] || "";
+        } else if (
+          host === "youtube.com" ||
+          host === "m.youtube.com" ||
+          host === "youtube-nocookie.com" ||
+          host === "www.youtube-nocookie.com"
+        ) {
+          if (url.pathname === "/watch") {
+            id = url.searchParams.get("v") || "";
+          } else {
+            const parts = url.pathname.split("/").filter(Boolean);
+            if (["embed", "shorts", "live"].includes(parts[0])) id = parts[1] || "";
+          }
+        }
+
+        return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
+      } catch {
+        return "";
+      }
+    }
+
+    // Create a responsive, privacy-enhanced YouTube embed.
     (function setupVideoPlayer() {
       const player = document.getElementById("video-player");
       if (!player) return;
 
-      const videoId = (VIDEO_CONFIG.googleDriveVideoId || "").trim();
+      const videoId = getYouTubeVideoId(YOUTUBE_CONFIG.youtubeVideoId);
+      const message = document.getElementById("player-message");
+
       if (!videoId) {
-        const message = document.getElementById("player-message");
-        if (message) message.innerHTML = "<strong>Video not configured</strong><p>Add your authorized Google Drive video ID in VIDEO_CONFIG.</p>";
+        if (message) {
+          message.innerHTML = "<strong>YouTube video is not configured</strong><p>Enter a valid 11-character YouTube video ID or a YouTube video URL in YOUTUBE_CONFIG.</p>";
+        }
         return;
       }
 
       const iframe = document.createElement("iframe");
-      iframe.src = "https://drive.google.com/file/d/" + encodeURIComponent(videoId) + "/preview";
-      iframe.title = "FTG Box featured video";
-      iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId) + "?rel=0&playsinline=1";
+      iframe.title = "FTG Box featured YouTube video";
+      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
       iframe.allowFullscreen = true;
       iframe.loading = "lazy";
       iframe.referrerPolicy = "strict-origin-when-cross-origin";
 
-      const message = document.getElementById("player-message");
       if (message) message.remove();
       player.appendChild(iframe);
     })();
