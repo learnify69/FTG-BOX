@@ -1,169 +1,155 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FTG Box — Watch Featured Full Movie Online</title>
-  <meta name="description" content="Stream the featured full-length movie on FTG Box. A sleek, fast, and accessible worldwide movie streaming experience." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309090F'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%238B5CF6' stroke-width='3'/%3E%3Cpolygon points='25,19 47,32 25,45' fill='%238B5CF6'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09090f">
+  <title>FTG Box — Watch Featured Movie</title>
+  <meta name="description" content="Watch the featured full-length movie on FTG Box.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --bg-main: #09090F;
-      --bg-secondary: #12121C;
-      --bg-card: #171724;
-      --purple-primary: #8B5CF6;
-      --purple-secondary: #A78BFA;
-      --purple-glow: rgba(139, 92, 246, 0.28);
-      --purple-tint: rgba(139, 92, 246, 0.12);
-      --text-main: #FFFFFF;
-      --text-secondary: #A1A1AA;
-      --border-color: #29293A;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 18px;
-      --radius-pill: 999px;
-      --container-max: 1140px;
-      --transition: 0.22s ease;
+      color-scheme: dark;
+      --bg: #09090f;
+      --surface: #12121c;
+      --card: #171724;
+      --card-2: #101019;
+      --purple: #8b5cf6;
+      --purple-light: #a78bfa;
+      --text: #fff;
+      --muted: #a1a1aa;
+      --border: #29293a;
+      --container: 1140px;
+      --radius: 18px;
+      --shadow: 0 18px 48px rgba(0,0,0,.45);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
-    html {
-      scroll-behavior: smooth;
-      background-color: var(--bg-main);
-      color: var(--text-main);
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      line-height: 1.6;
-    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); }
     body {
       margin: 0;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background-color: var(--bg-main);
-      color: var(--text-main);
       overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      line-height: 1.6;
     }
-    main { flex: 1; }
-    img, svg, iframe { display: block; max-width: 100%; }
-    a { color: var(--purple-secondary); text-decoration: none; transition: color var(--transition); }
-    a:hover { color: var(--text-main); }
-    code {
-      background-color: var(--bg-secondary);
-      border: 1px solid var(--border-color);
-      border-radius: 5px;
-      padding: 0.12rem 0.4rem;
-      font-size: 0.85em;
-      color: var(--purple-secondary);
-    }
+    body, button, input, textarea { font-family: Inter, system-ui, sans-serif; }
+    img, iframe, svg { max-width: 100%; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a { color: var(--purple-light); text-decoration: none; }
+    a:hover { color: #fff; }
+    button { color: inherit; }
+    .container { width: min(100% - 40px, var(--container)); margin-inline: auto; }
     .hidden { display: none !important; }
-    .container { width: 100%; max-width: var(--container-max); margin-inline: auto; padding-inline: 1.25rem; }
+    .page-view { min-height: 55vh; }
+    :focus-visible { outline: 2px solid var(--purple-light); outline-offset: 3px; }
 
-    /* Header */
+    /* Header and navigation */
     .site-header {
       position: sticky;
       top: 0;
-      z-index: 100;
-      background-color: rgba(9, 9, 15, 0.9);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-color);
+      z-index: 50;
+      background: rgba(9,9,15,.94);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      padding-top: env(safe-area-inset-top);
     }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; min-height: 68px; }
+    .header-inner {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
     .brand-logo {
       display: inline-flex;
       align-items: center;
-      gap: 0.65rem;
-      color: var(--text-main);
-      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-      font-weight: 800;
-      font-size: 1.3rem;
-      letter-spacing: -0.02em;
-      cursor: pointer;
+      gap: 10px;
+      color: var(--text);
+      font: 800 1.45rem "Plus Jakarta Sans", Inter, sans-serif;
+      letter-spacing: -.04em;
+      white-space: nowrap;
     }
-    .brand-mark { display: inline-flex; filter: drop-shadow(0 0 10px var(--purple-glow)); }
-    .brand-accent { color: var(--purple-primary); }
-    .nav-list { display: flex; align-items: center; gap: 0.5rem; list-style: none; margin: 0; padding: 0; }
+    .brand-mark { display: inline-flex; flex: 0 0 auto; }
+    .brand-accent { color: var(--purple); }
+    .nav-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
     .nav-link {
-      display: inline-block;
-      padding: 0.5rem 0.95rem;
-      border-radius: var(--radius-pill);
-      color: var(--text-secondary);
-      font-weight: 500;
-      font-size: 0.95rem;
-      cursor: pointer;
+      min-height: 42px;
+      padding: 9px 16px;
       border: 1px solid transparent;
+      border-radius: 999px;
       background: transparent;
-      font-family: inherit;
-      transition: background-color var(--transition), color var(--transition);
+      color: var(--muted);
+      font-size: .92rem;
+      cursor: pointer;
     }
-    .nav-link:hover, .nav-link.active { color: var(--text-main); background-color: var(--bg-card); }
-    .nav-link.active { border-color: var(--border-color); }
-
+    .nav-link:hover, .nav-link.active {
+      color: #fff;
+      background: var(--card);
+      border-color: var(--border);
+    }
     .nav-toggle {
       display: none;
-      flex-direction: column;
-      justify-content: center;
-      gap: 5px;
-      width: 42px;
-      height: 42px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-sm);
+      width: 46px;
+      height: 44px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
       cursor: pointer;
-      padding: 0 10px;
     }
-    .hamburger-line { width: 100%; height: 2px; background-color: var(--text-main); border-radius: 2px; }
-
-    @media (max-width: 720px) {
-      .nav-toggle { display: flex; }
-      .primary-nav {
-        display: none;
-        position: absolute;
-        top: 68px;
-        left: 0;
-        right: 0;
-        background-color: var(--bg-secondary);
-        border-bottom: 1px solid var(--border-color);
-        padding: 1rem 1.25rem;
-      }
-      .primary-nav.open { display: block; }
-      .nav-list { flex-direction: column; align-items: stretch; }
-      .nav-link { display: block; text-align: left; padding: 0.7rem 1rem; }
+    .hamburger-line {
+      display: block;
+      width: 100%;
+      height: 2px;
+      margin: 5px 0;
+      border-radius: 2px;
+      background: #fff;
     }
 
     /* Hero */
     .hero-section {
       position: relative;
-      padding: 3rem 0 2.5rem;
-      border-bottom: 1px solid var(--border-color);
+      isolation: isolate;
+      padding: clamp(32px, 6vw, 76px) 0;
+      border-bottom: 1px solid var(--border);
       overflow: hidden;
     }
-    .hero-backdrop {
+    .hero-section::before {
+      content: "";
       position: absolute;
+      z-index: -1;
       inset: 0;
       background:
-        radial-gradient(circle at 20% 25%, rgba(139, 92, 246, 0.16) 0%, transparent 52%),
-        radial-gradient(circle at 80% 75%, rgba(167, 139, 250, 0.08) 0%, transparent 50%),
-        linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-main) 100%);
-      pointer-events: none;
+        radial-gradient(ellipse at 18% 20%, rgba(139,92,246,.19), transparent 48%),
+        radial-gradient(ellipse at 85% 80%, rgba(167,139,250,.08), transparent 45%),
+        linear-gradient(180deg, #12121c, var(--bg));
     }
     .hero-grid {
-      position: relative;
       display: grid;
-      grid-template-columns: 270px 1fr;
-      gap: 2.5rem;
+      grid-template-columns: minmax(190px, 270px) minmax(0, 1fr);
+      gap: clamp(24px, 5vw, 54px);
       align-items: center;
     }
     .poster-card {
-      border-radius: var(--radius-lg);
       overflow: hidden;
-      border: 1px solid var(--border-color);
-      background-color: var(--bg-card);
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 28px rgba(139, 92, 246, 0.14);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+      box-shadow: var(--shadow), 0 0 28px rgba(139,92,246,.12);
     }
     .poster-placeholder {
       aspect-ratio: 2 / 3;
@@ -171,262 +157,304 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 14px;
+      padding: 20px;
       text-align: center;
-      padding: 1.5rem;
-      background: linear-gradient(155deg, #1a1a2e 0%, #0e0e18 100%);
-      gap: 0.9rem;
+      background: linear-gradient(155deg, #24203b, #0e0e18);
     }
-    .poster-artwork-badge {
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      color: var(--purple-secondary);
-      background: var(--purple-tint);
-      border: 1px solid rgba(139, 92, 246, 0.35);
-      padding: 0.25rem 0.65rem;
-      border-radius: var(--radius-pill);
-    }
-    .poster-artwork-caption {
-      margin: 0;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-weight: 700;
-      font-size: 1.05rem;
-      color: var(--text-main);
-    }
-    .poster-artwork-hint { font-size: 0.75rem; color: var(--text-secondary); }
-    .badge-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
-    .pill-badge {
+    .poster-badge, .pill {
       display: inline-flex;
       align-items: center;
-      padding: 0.28rem 0.78rem;
-      border-radius: var(--radius-pill);
-      font-size: 0.78rem;
-      font-weight: 600;
-      background-color: var(--bg-card);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      background: var(--card);
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 700;
     }
-    .pill-primary { background-color: var(--purple-tint); color: var(--purple-secondary); border-color: rgba(139, 92, 246, 0.45); }
-    .pill-outline { background: transparent; color: var(--purple-secondary); border-color: rgba(139, 92, 246, 0.4); }
+    .poster-badge, .pill.primary {
+      color: var(--purple-light);
+      border-color: rgba(139,92,246,.4);
+      background: rgba(139,92,246,.12);
+    }
+    .poster-caption { margin: 0; font: 700 1.05rem "Plus Jakarta Sans", sans-serif; }
+    .poster-hint { color: var(--muted); font-size: .75rem; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .hero-title {
-      margin: 0 0 0.9rem;
-      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-      font-weight: 800;
-      font-size: clamp(1.85rem, 4vw, 2.85rem);
-      line-height: 1.15;
-      letter-spacing: -0.025em;
+      margin: 0 0 14px;
+      font: 800 clamp(1.8rem, 4.2vw, 3rem)/1.14 "Plus Jakarta Sans", Inter, sans-serif;
+      letter-spacing: -.04em;
+      overflow-wrap: anywhere;
     }
-    .hero-description { margin: 0 0 1.5rem; color: var(--text-secondary); font-size: 1.02rem; max-width: 64ch; }
-    .hero-meta-list {
+    .hero-description { max-width: 65ch; margin: 0 0 22px; color: var(--muted); }
+    .hero-meta {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 0.85rem;
-      margin: 0 0 1.75rem;
-      padding: 1rem;
-      background-color: rgba(23, 23, 36, 0.75);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap: 12px;
+      margin: 0 0 24px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: rgba(23,23,36,.78);
     }
-    .meta-item dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 0.2rem; }
-    .meta-item dd { margin: 0; font-weight: 600; font-size: 0.95rem; color: var(--text-main); }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.85rem; }
-
-    /* Buttons */
+    .meta-item dt {
+      margin-bottom: 3px;
+      color: var(--muted);
+      font-size: .7rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+    .meta-item dd { margin: 0; font-size: .92rem; font-weight: 700; overflow-wrap: anywhere; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
     .btn {
+      min-height: 48px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.55rem;
-      padding: 0.85rem 1.65rem;
-      border-radius: var(--radius-md);
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
+      gap: 9px;
+      padding: 12px 22px;
       border: 1px solid transparent;
-      font-family: inherit;
-      transition: transform var(--transition), box-shadow var(--transition), background-color var(--transition);
+      border-radius: 12px;
+      font-size: .94rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .2s ease, background .2s ease, border-color .2s ease;
     }
     .btn:hover { transform: translateY(-1px); }
-    .btn-primary { background-color: var(--purple-primary); color: #FFFFFF; }
-    .btn-primary:hover { background-color: #7C3AED; color: #FFFFFF; }
-    .btn-glow { box-shadow: 0 0 24px var(--purple-glow); }
-    .btn-secondary { background-color: var(--bg-card); color: var(--text-main); border-color: var(--border-color); }
-    .btn-secondary:hover { border-color: var(--purple-primary); color: var(--text-main); }
-    .btn-sm { padding: 0.55rem 1.1rem; font-size: 0.85rem; }
-    .btn-full { width: 100%; }
-
-    @media (max-width: 820px) {
-      .hero-grid { grid-template-columns: 1fr; gap: 1.75rem; }
-      .hero-poster-wrap { max-width: 240px; margin-inline: auto; }
-    }
+    .btn-primary { color: #fff; background: var(--purple); box-shadow: 0 0 24px rgba(139,92,246,.24); }
+    .btn-primary:hover { color: #fff; background: #7c3aed; }
+    .btn-secondary { color: #fff; background: var(--card); border-color: var(--border); }
+    .btn-secondary:hover { border-color: var(--purple); }
 
     /* Player */
-    .player-section { margin-top: 1.5rem; margin-bottom: 2rem; }
-    .section-header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
-    .section-title { margin: 0; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 1.35rem; font-weight: 700; }
-    .section-subtitle { margin: 0.2rem 0 0; font-size: 0.9rem; color: var(--text-secondary); }
-    .stream-provider-badge {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--purple-secondary);
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      padding: 0.3rem 0.75rem;
-      border-radius: var(--radius-pill);
+    .player-section { padding-top: clamp(28px, 5vw, 54px); padding-bottom: 42px; scroll-margin-top: 90px; }
+    .section-heading { margin-bottom: 16px; }
+    .section-title { margin: 0; font: 700 clamp(1.35rem, 3vw, 1.8rem) "Plus Jakarta Sans", Inter, sans-serif; }
+    .section-subtitle { margin: 5px 0 0; color: var(--muted); font-size: .94rem; overflow-wrap: anywhere; }
+    .stream-badge {
+      display: inline-flex;
+      margin-top: 12px;
+      padding: 6px 13px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--purple-light);
+      font-size: .82rem;
+      font-weight: 700;
     }
     .player-shell {
-      background-color: #050508;
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
+      width: 100%;
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 32px rgba(139, 92, 246, 0.12);
+      border: 1px solid #343044;
+      border-radius: 18px;
+      background: #000;
+      box-shadow: var(--shadow), 0 0 28px rgba(139,92,246,.10);
     }
-    .aspect-16-9 { position: relative; width: 100%; aspect-ratio: 16 / 9; background-color: #050508; }
-    .player-state-overlay {
+    .player-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      min-height: 0;
+      background: #000;
+      overflow: hidden;
+    }
+    .player-frame iframe {
       position: absolute;
       inset: 0;
-      z-index: 5;
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #000;
+    }
+    .player-placeholder {
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 10px;
+      padding: 20px;
       text-align: center;
-      padding: 1.5rem;
-      background-color: var(--bg-secondary);
+      background: #11111a;
     }
-    .error-icon {
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      background: var(--purple-tint);
-      border: 1px solid var(--purple-primary);
-      color: var(--purple-secondary);
-      font-weight: 800;
-      font-size: 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 0.8rem;
+    .player-placeholder p { max-width: 48ch; margin: 0; color: var(--muted); font-size: .9rem; }
+    .player-footnote { margin: 12px 0 0; color: var(--muted); font-size: .83rem; }
+
+    /* Movie information and legal pages */
+    .movie-info-section { padding-bottom: 48px; scroll-margin-top: 90px; }
+    .surface-card {
+      padding: clamp(18px, 4vw, 30px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
     }
-    .state-title { margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 700; }
-    .state-desc { margin: 0 0 1rem; max-width: 48ch; font-size: 0.9rem; color: var(--text-secondary); }
-    .player-footnote { margin: 0.75rem 0 0; font-size: 0.82rem; color: var(--text-secondary); }
-    /* Movie information */
-    .surface-card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 1.75rem; }
-    .card-header-flex { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-    .info-movie-title { margin: 0 0 0.65rem; font-size: 1.25rem; font-weight: 700; }
-    .info-synopsis { margin: 0 0 1.5rem; color: var(--text-secondary); line-height: 1.7; }
-    .info-specs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.9rem; margin-bottom: 1.5rem; }
-    .spec-box { background-color: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.9rem 1rem; }
-    .spec-label { display: block; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin-bottom: 0.25rem; }
-    .spec-value { font-weight: 600; font-size: 0.96rem; }
-    .licensing-box { background-color: var(--bg-secondary); border-left: 3px solid var(--purple-primary); border-radius: var(--radius-sm); padding: 1rem 1.15rem; }
-    .licensing-title { margin: 0 0 0.3rem; font-size: 0.9rem; font-weight: 700; color: var(--purple-secondary); }
-    .licensing-text { margin: 0; font-size: 0.86rem; color: var(--text-secondary); }
-
-
-    /* Sub-pages */
-    .page-main { padding: 2.5rem 0 3.5rem; }
-    .legal-article { max-width: 840px; margin-inline: auto; }
-    .page-title { margin: 0.75rem 0 0.5rem; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: clamp(1.75rem, 3.5vw, 2.35rem); font-weight: 800; }
-    .page-lead { font-size: 1.05rem; color: var(--text-secondary); margin: 0 0 1.75rem; }
-    .legal-article h2 { margin: 1.75rem 0 0.6rem; font-size: 1.18rem; }
-    .legal-article p, .legal-article li { color: var(--text-secondary); line-height: 1.72; }
-    .notice-callout { margin-top: 1.5rem; padding: 1rem 1.2rem; background-color: var(--bg-secondary); border: 1px solid var(--border-color); border-left: 3px solid var(--purple-primary); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 0.92rem; }
-    .contact-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; align-items: start; }
-    .contact-details-list { display: grid; gap: 0.85rem; margin-top: 1.25rem; }
-    .styled-form { display: grid; gap: 1rem; margin-top: 1.25rem; }
-    .form-group { display: grid; gap: 0.4rem; }
-    .form-group label { font-size: 0.88rem; font-weight: 600; }
-    .form-group input, .form-group select, .form-group textarea {
+    .card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .info-title { margin: 0 0 10px; font-size: 1.25rem; }
+    .info-synopsis { margin: 0 0 22px; color: var(--muted); }
+    .spec-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 22px; }
+    .spec-box { min-width: 0; padding: 13px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+    .spec-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; }
+    .spec-value { display: block; font-weight: 700; overflow-wrap: anywhere; }
+    .notice { padding: 15px; border-left: 3px solid var(--purple); border-radius: 8px; background: var(--surface); }
+    .notice h3 { margin: 0 0 5px; color: var(--purple-light); font-size: .92rem; }
+    .notice p { margin: 0; color: var(--muted); font-size: .86rem; }
+    .page-main { padding: 40px 0 56px; }
+    .legal-article { max-width: 850px; margin-inline: auto; }
+    .page-title { margin: 12px 0; font: 800 clamp(1.8rem,4vw,2.4rem) "Plus Jakarta Sans",sans-serif; }
+    .page-lead, .legal-article p, .legal-article li { color: var(--muted); line-height: 1.75; }
+    .legal-article h2 { margin-top: 26px; font-size: 1.15rem; }
+    .contact-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+    .contact-details { display: grid; gap: 12px; margin-top: 20px; }
+    .form { display: grid; gap: 14px; margin-top: 18px; }
+    .form-group { display: grid; gap: 6px; }
+    .form-group label { font-size: .88rem; font-weight: 700; }
+    .form-group input, .form-group textarea {
       width: 100%;
-      padding: 0.75rem 0.9rem;
-      background-color: var(--bg-secondary);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-sm);
-      color: var(--text-main);
-      font-family: inherit;
-      font-size: 0.95rem;
+      min-height: 46px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      color: #fff;
+      font: inherit;
     }
-    .form-feedback { font-size: 0.88rem; color: var(--purple-secondary); min-height: 1.2em; }
-    @media (max-width: 820px) { .contact-layout { grid-template-columns: 1fr; } }
+    .form-group textarea { min-height: 120px; resize: vertical; }
+    .form-feedback { min-height: 1.4em; color: var(--purple-light); font-size: .86rem; }
 
     /* Footer */
-    .site-footer { background-color: var(--bg-secondary); border-top: 1px solid var(--border-color); margin-top: auto; }
-    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2rem; padding-top: 2.25rem; padding-bottom: 2rem; }
-    .footer-tagline { margin: 0.65rem 0 0; max-width: 36ch; font-size: 0.9rem; color: var(--text-secondary); }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 0.75rem 1.35rem; list-style: none; margin: 0; padding: 0; }
-    .footer-links button { background: none; border: none; padding: 0; color: var(--text-secondary); font-size: 0.9rem; font-family: inherit; cursor: pointer; }
-    .footer-links button:hover { color: var(--purple-secondary); }
-    .footer-bottom { border-top: 1px solid var(--border-color); padding: 1rem 0; }
-    .footer-bottom-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; font-size: 0.82rem; color: var(--text-secondary); }
-    .footer-bottom-inner p { margin: 0; }
+    .site-footer { margin-top: auto; border-top: 1px solid var(--border); background: var(--surface); }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 26px; padding-top: 32px; padding-bottom: 28px; }
+    .footer-tagline { max-width: 42ch; margin: 8px 0 0; color: var(--muted); font-size: .88rem; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 0; padding: 0; list-style: none; }
+    .footer-links button { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: .87rem; cursor: pointer; }
+    .footer-links button:hover { color: var(--purple-light); }
+    .footer-bottom { border-top: 1px solid var(--border); padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); }
+    .footer-bottom-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; color: var(--muted); font-size: .78rem; }
+    .footer-bottom p { margin: 0; }
+
+    /* Tablet */
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: minmax(160px,220px) minmax(0,1fr); gap: 26px; }
+      .hero-meta { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .spec-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+
+    /* Mobile */
+    @media (max-width: 700px) {
+      .container { width: min(100% - 32px, var(--container)); }
+      .header-inner { min-height: 66px; }
+      .brand-logo { font-size: 1.28rem; }
+      .nav-toggle { display: block; }
+      .primary-nav {
+        display: none;
+        position: absolute;
+        top: calc(66px + env(safe-area-inset-top));
+        left: 0;
+        right: 0;
+        padding: 12px 16px 16px;
+        border-bottom: 1px solid var(--border);
+        background: #11111a;
+        box-shadow: 0 16px 24px rgba(0,0,0,.3);
+      }
+      .primary-nav.open { display: block; }
+      .nav-list { display: grid; grid-template-columns: 1fr; gap: 4px; }
+      .nav-link { width: 100%; min-height: 46px; text-align: left; border-radius: 10px; }
+      .hero-section { padding: 28px 0 30px; }
+      .hero-grid { grid-template-columns: 1fr; gap: 22px; }
+      .hero-poster-wrap { width: min(48vw, 190px); margin-inline: auto; }
+      .hero-content { min-width: 0; }
+      .hero-title { font-size: clamp(1.65rem, 7vw, 2.15rem); }
+      .hero-description { font-size: .94rem; }
+      .hero-meta { gap: 10px; padding: 13px; }
+      .meta-item dd { font-size: .86rem; }
+      .hero-actions { display: grid; grid-template-columns: 1fr 1fr; }
+      .btn { min-height: 48px; padding: 11px 12px; font-size: .86rem; }
+      .player-section { padding-top: 28px; padding-bottom: 32px; }
+      .player-shell { border-radius: 12px; }
+      .player-frame { aspect-ratio: 16 / 9; }
+      .player-footnote { font-size: .78rem; line-height: 1.65; }
+      .surface-card { border-radius: 14px; }
+      .contact-layout { grid-template-columns: 1fr; }
+      .footer-inner { display: grid; gap: 22px; }
+      .footer-links { gap: 12px 16px; }
+    }
+
+    @media (max-width: 380px) {
+      .container { width: min(100% - 24px, var(--container)); }
+      .hero-actions { grid-template-columns: 1fr; }
+      .hero-meta { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .spec-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .spec-box { padding: 10px; }
+      .spec-value { font-size: .88rem; }
+      .player-frame { aspect-ratio: 16 / 9; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
   </style>
 </head>
+
 <body>
-  <!-- HEADER -->
   <header class="site-header">
     <div class="container header-inner">
-      <div class="brand-logo" data-view="home" role="button" tabindex="0">
+      <a class="brand-logo" href="#home" data-view="home" aria-label="FTG Box home">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
             <rect x="1.5" y="1.5" width="33" height="33" rx="9" fill="#171724" stroke="#8B5CF6" stroke-width="2"/>
             <path d="M14.5 11.5L25.5 18L14.5 24.5V11.5Z" fill="#8B5CF6"/>
           </svg>
         </span>
-        <span class="brand-text">FTG <span class="brand-accent">Box</span></span>
-      </div>
+        <span>FTG <span class="brand-accent">Box</span></span>
+      </a>
 
-      <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation menu">
-        <span class="hamburger-line"></span>
-        <span class="hamburger-line"></span>
-        <span class="hamburger-line"></span>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation menu">
+        <span class="hamburger-line"></span><span class="hamburger-line"></span><span class="hamburger-line"></span>
       </button>
 
-      <nav class="primary-nav" id="primary-nav" aria-label="Primary Navigation">
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary navigation">
         <ul class="nav-list">
-          <li><button type="button" class="nav-link active" data-view="home">Home</button></li>
-          <li><button type="button" class="nav-link" data-view="about">About</button></li>
-          <li><button type="button" class="nav-link" data-view="contact">Contact</button></li>
+          <li><button class="nav-link active" type="button" data-view="home">Home</button></li>
+          <li><button class="nav-link" type="button" data-view="about">About</button></li>
+          <li><button class="nav-link" type="button" data-view="contact">Contact</button></li>
         </ul>
       </nav>
     </div>
   </header>
 
   <main>
-    <!-- HOME VIEW -->
+    <!-- HOME -->
     <div id="view-home" class="page-view">
-      <!-- HERO SECTION -->
       <section class="hero-section">
-        <div class="hero-backdrop" aria-hidden="true"></div>
         <div class="container hero-grid">
           <div class="hero-poster-wrap">
             <div class="poster-card">
               <div class="poster-placeholder">
-                <div class="poster-artwork-badge">FEATURED PRESENTATION</div>
+                <span class="poster-badge">FEATURED PRESENTATION</span>
                 <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="1.5" aria-hidden="true">
                   <rect x="2" y="2" width="20" height="20" rx="4"/>
-                  <polygon points="10,8 16,12 10,16" fill="#8B5CF6" stroke="none"/>
+                  <path d="M10 8L16 12L10 16V8Z" fill="#8B5CF6" stroke="none"/>
                 </svg>
-                <p class="poster-artwork-caption">[FEATURED MOVIE TITLE]</p>
-                <span class="poster-artwork-hint">Poster: 800 &times; 1200 px</span>
+                <p class="poster-caption">[FEATURED MOVIE TITLE]</p>
+                <span class="poster-hint">Add your authorized poster artwork</span>
               </div>
             </div>
           </div>
 
           <div class="hero-content">
             <div class="badge-row">
-              <span class="pill-badge pill-primary">Full Movie</span>
-              <span class="pill-badge">1080p HD</span>
-              <span class="pill-badge">2026</span>
+              <span class="pill primary">Full Movie</span>
+              <span class="pill">1080p HD</span>
+              <span class="pill">2026</span>
             </div>
-
             <h1 class="hero-title">[FEATURED MOVIE TITLE]</h1>
-            <p class="hero-description">
-              [Enter your official movie summary here. Provide an engaging overview of the storyline, key themes, and creative team behind this featured full-length release.]
-            </p>
+            <p class="hero-description">[Add an accurate synopsis and viewing information for the movie you are authorized to distribute.]</p>
 
-            <dl class="hero-meta-list">
+            <dl class="hero-meta">
               <div class="meta-item"><dt>Language</dt><dd>English</dd></div>
               <div class="meta-item"><dt>Release Year</dt><dd>2026</dd></div>
               <div class="meta-item"><dt>Duration</dt><dd>1h 45m</dd></div>
@@ -434,11 +462,8 @@
             </dl>
 
             <div class="hero-actions">
-              <a href="#player-section" class="btn btn-primary btn-glow">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <polygon points="6,4 20,12 6,20"/>
-                </svg>
-                <span>WATCH NOW</span>
+              <a href="#player-section" class="btn btn-primary">
+                <span aria-hidden="true">▶</span> WATCH NOW
               </a>
               <a href="#movie-details-section" class="btn btn-secondary">Movie Info</a>
             </div>
@@ -446,262 +471,253 @@
         </div>
       </section>
 
-      <!-- 16:9 VIDEO PLAYER -->
       <section class="player-section container" id="player-section">
-        <div class="section-header-bar">
-          <div>
-            <h2 class="section-title">Now Streaming</h2>
-            <p class="section-subtitle">[FEATURED MOVIE TITLE] &bull; Full-Length Stream</p>
-          </div>
-          <span class="stream-provider-badge">Google Drive Embed Ready</span>
+        <div class="section-heading">
+          <h2 class="section-title">Now Streaming</h2>
+          <p class="section-subtitle">[FEATURED MOVIE TITLE] · Full-Length Stream</p>
+          <span class="stream-badge">Google Drive Embed</span>
         </div>
 
         <div class="player-shell">
-          <div class="aspect-16-9" id="video-player">
-            <div class="player-state-overlay" id="player-message">
-              <div class="error-icon" aria-hidden="true">&#9654;</div>
-              <h3 class="state-title">Video Not Configured</h3>
-              <p class="state-desc">
-                Add your authorized Google Drive video ID in the <code>VIDEO_CONFIG</code> section near the bottom of this file.
-              </p>
+          <div class="player-frame" id="video-player">
+            <div class="player-placeholder" id="player-message">
+              <strong>Video player is loading…</strong>
+              <p>If the video does not appear, check the Drive file's sharing permissions and embed availability.</p>
             </div>
           </div>
         </div>
-
         <p class="player-footnote">
-          Playback note: Google Drive may impose bandwidth, playback, or concurrent-viewing limits. Make sure the video is authorized for public embedding and its sharing settings allow viewers to access it.
+          Playback note: Google Drive may apply bandwidth, playback, or concurrent-viewing limits. The file must be authorized for public embedding and viewers must have permission to access it.
         </p>
       </section>
 
-      <!-- MOVIE INFORMATION -->
       <section class="movie-info-section container" id="movie-details-section">
         <div class="surface-card">
-          <div class="card-header-flex">
+          <div class="card-header">
             <h2 class="section-title">Movie Information</h2>
-            <span class="pill-badge pill-outline">Official Stream</span>
+            <span class="pill primary">Official Stream</span>
           </div>
-          <h3 class="info-movie-title">[Avengers: Doomsday]</h3>
-          <p class="info-synopsis">
-            [Enter the full movie synopsis here. Describe the plot, characters, production background, and any relevant viewing notes for your audience around the world.]
-          </p>
-          <div class="info-specs-grid">
+          <h3 class="info-title">[FEATURED MOVIE TITLE]</h3>
+          <p class="info-synopsis">[Add the movie synopsis, cast, production information, and relevant viewing notes. Only describe rights and authorization that you actually hold.]</p>
+          <div class="spec-grid">
             <div class="spec-box"><span class="spec-label">Release Year</span><span class="spec-value">2026</span></div>
-            <div class="spec-box"><span class="spec-label">Language</span><span class="spec-value">English,hindi</span></div>
+            <div class="spec-box"><span class="spec-label">Language</span><span class="spec-value">English / Hindi</span></div>
             <div class="spec-box"><span class="spec-label">Duration</span><span class="spec-value">2h 31m</span></div>
             <div class="spec-box"><span class="spec-label">Video Quality</span><span class="spec-value">Full HD (1080p)</span></div>
           </div>
-          <div class="licensing-box">
-            <h4 class="licensing-title">Copyright &amp; Distribution Notice</h4>
-            <p class="licensing-text">
-              &copy; 2026 [Copyright Holder / Studio / Creator Name]. All rights reserved. Streamed on FTG Box under authorized worldwide digital distribution rights.
-            </p>
+          <div class="notice">
+            <h3>Copyright &amp; Distribution Notice</h3>
+            <p>Only content that you own or are expressly licensed to distribute should be streamed on FTG Box. Replace this notice with accurate rights-holder and license information.</p>
           </div>
         </div>
       </section>
-
-    <!-- ABOUT VIEW -->
-    <div id="view-about" class="page-view page-main hidden">
-      <div class="container">
-        <article class="legal-article surface-card">
-          <span class="pill-badge pill-primary">Platform Overview</span>
-          <h1 class="page-title">About FTG Box</h1>
-          <p class="page-lead">
-            FTG Box is a dedicated single-feature digital streaming platform designed to showcase one full-length motion picture with minimal clutter and fast global loading.
-          </p>
-          <h2>Content Ownership &amp; Licensing</h2>
-          <p>
-            Every film presented on FTG Box is either originally produced and owned by the site operator (<strong>[OPERATOR / COMPANY NAME]</strong>) or distributed under explicit written licensing permissions for online streaming.
-          </p>
-        </article>
-      </div>
     </div>
 
-    <!-- CONTACT VIEW -->
-    <div id="view-contact" class="page-view page-main hidden">
+    <!-- ABOUT -->
+    <section id="view-about" class="page-view page-main hidden">
+      <div class="container">
+        <article class="legal-article surface-card">
+          <span class="pill primary">Platform Overview</span>
+          <h1 class="page-title">About FTG Box</h1>
+          <p class="page-lead">FTG Box is a focused streaming interface designed to present a featured, full-length video with a clean and responsive viewing experience.</p>
+          <h2>Content Ownership &amp; Licensing</h2>
+          <p>Content displayed on FTG Box must be owned by the site operator or distributed under explicit permission or an appropriate license. Add your real company and licensing details here.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="view-contact" class="page-view page-main hidden">
       <div class="container contact-layout">
         <section class="surface-card">
-          <span class="pill-badge pill-primary">Get in Touch</span>
+          <span class="pill primary">Get in Touch</span>
           <h1 class="page-title">Contact Us</h1>
-          <p class="page-lead">Have questions about the featured movie or licensing inquiries? Reach out below.</p>
-          <div class="contact-details-list">
-            <div class="spec-box"><span class="spec-label">Support Email</span><span class="spec-value">[support@YOUR_DOMAIN_HERE]</span></div>
-            <div class="spec-box"><span class="spec-label">Legal / DMCA Email</span><span class="spec-value">[dmca@YOUR_DOMAIN_HERE]</span></div>
+          <p class="page-lead">For support, content permissions, or copyright inquiries, contact the FTG Box team.</p>
+          <div class="contact-details">
+            <div class="spec-box"><span class="spec-label">Support Email</span><span class="spec-value">[your-support-email]</span></div>
+            <div class="spec-box"><span class="spec-label">Copyright Email</span><span class="spec-value">[your-copyright-email]</span></div>
           </div>
-          <div class="notice-callout">
-            <strong>Static Hosting Note:</strong> This demo form validates the entered details only. To receive messages, connect a form service or configure a server-side email handler.
+          <div class="notice" style="margin-top:16px">
+            <h3>Contact form information</h3>
+            <p>This static form only validates the fields in the browser. Connect a trusted form service or backend to receive messages.</p>
           </div>
         </section>
+
         <section class="surface-card">
           <h2 class="section-title">Send a Message</h2>
-          <form id="contact-form" class="styled-form" novalidate>
+          <form id="contact-form" class="form" novalidate>
             <div class="form-group">
               <label for="c-name">Your Name *</label>
-              <input type="text" id="c-name" required placeholder="Enter your full name" />
+              <input id="c-name" name="name" type="text" autocomplete="name" required minlength="2" placeholder="Enter your name">
             </div>
             <div class="form-group">
               <label for="c-email">Email Address *</label>
-              <input type="email" id="c-email" required placeholder="you@example.com" />
+              <input id="c-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
             </div>
             <div class="form-group">
               <label for="c-msg">Message *</label>
-              <textarea id="c-msg" rows="4" required placeholder="Write your message here..."></textarea>
+              <textarea id="c-msg" name="message" required minlength="10" placeholder="Write your message"></textarea>
             </div>
-            <div id="form-feedback" class="form-feedback"></div>
-            <button type="submit" class="btn btn-primary btn-full">Prepare Email Message</button>
+            <div id="form-feedback" class="form-feedback" role="status" aria-live="polite"></div>
+            <button class="btn btn-primary" type="submit">Validate Message</button>
           </form>
         </section>
       </div>
-    </div>
+    </section>
 
-    <!-- PRIVACY VIEW -->
-    <div id="view-privacy" class="page-view page-main hidden">
-      <div class="container">
-        <article class="legal-article surface-card">
-          <span class="pill-badge pill-primary">Legal Disclosure</span>
-          <h1 class="page-title">Privacy Policy</h1>
-          <p>FTG Box may use an embedded video player hosted by a third-party provider. That provider may process technical information such as your IP address and browser data when you play a video. This page does not display advertising placements or sponsored-link units.</p>
-        </article>
-      </div>
-    </div>
+    <!-- PRIVACY -->
+    <section id="view-privacy" class="page-view page-main hidden">
+      <div class="container"><article class="legal-article surface-card">
+        <span class="pill primary">Legal Disclosure</span>
+        <h1 class="page-title">Privacy Policy</h1>
+        <p>FTG Box may embed third-party video and advertising services. Those providers may process technical information such as IP address, device details, and browser data according to their own privacy policies. Update this policy to accurately describe every service, cookie, analytics tool, and advertising partner used by the live website.</p>
+      </article></div>
+    </section>
 
-    <!-- TERMS VIEW -->
-    <div id="view-terms" class="page-view page-main hidden">
-      <div class="container">
-        <article class="legal-article surface-card">
-          <span class="pill-badge pill-primary">User Agreement</span>
-          <h1 class="page-title">Terms &amp; Conditions</h1>
-          <p>FTG Box grants a limited, non-exclusive license to stream the featured movie for personal, non-commercial viewing only. Downloading, screen-recording, or redistributing hosted media is strictly prohibited.</p>
-        </article>
-      </div>
-    </div>
+    <!-- TERMS -->
+    <section id="view-terms" class="page-view page-main hidden">
+      <div class="container"><article class="legal-article surface-card">
+        <span class="pill primary">User Agreement</span>
+        <h1 class="page-title">Terms &amp; Conditions</h1>
+        <p>Use FTG Box only for lawful personal viewing. Do not download, copy, redistribute, or otherwise use content in a way that violates the rights of its owner or applicable law. Replace this template with terms reviewed for your jurisdiction and actual service.</p>
+      </article></div>
+    </section>
 
-    <!-- DMCA VIEW -->
-    <div id="view-dmca" class="page-view page-main hidden">
-      <div class="container">
-        <article class="legal-article surface-card">
-          <span class="pill-badge pill-primary">Intellectual Property</span>
-          <h1 class="page-title">DMCA &amp; Copyright Policy</h1>
-          <p>To submit a copyright infringement notice, please email our designated Copyright Agent at <strong>[dmca@YOUR_DOMAIN_HERE]</strong> with identification of the copyrighted work, the specific URL, and your sworn authorization statement.</p>
-        </article>
-      </div>
-    </div>
+    <!-- DMCA -->
+    <section id="view-dmca" class="page-view page-main hidden">
+      <div class="container"><article class="legal-article surface-card">
+        <span class="pill primary">Intellectual Property</span>
+        <h1 class="page-title">DMCA &amp; Copyright Policy</h1>
+        <p>For copyright concerns, provide a clear notice identifying the protected work, the relevant FTG Box URL, your contact details, and evidence that you are authorized to act for the rights holder. Add a monitored copyright contact email before publishing this page.</p>
+      </article></div>
+    </section>
   </main>
 
-  <!-- FOOTER -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-brand">
-        <div class="brand-logo" data-view="home">
-          <span class="brand-text">FTG <span class="brand-accent">Box</span></span>
-        </div>
-        <p class="footer-tagline">Single-feature digital cinema streaming platform built for speed, clarity, and global accessibility.</p>
+      <div>
+        <a class="brand-logo" href="#home" data-view="home">FTG <span class="brand-accent">Box</span></a>
+        <p class="footer-tagline">A focused video streaming experience designed for speed, clarity, and accessibility.</p>
       </div>
-      <nav class="footer-nav" aria-label="Footer Navigation">
+      <nav aria-label="Footer navigation">
         <ul class="footer-links">
           <li><button type="button" data-view="home">Home</button></li>
           <li><button type="button" data-view="about">About Us</button></li>
           <li><button type="button" data-view="contact">Contact Us</button></li>
           <li><button type="button" data-view="privacy">Privacy Policy</button></li>
           <li><button type="button" data-view="terms">Terms &amp; Conditions</button></li>
-          <li><button type="button" data-view="dmca">DMCA / Copyright Policy</button></li>
+          <li><button type="button" data-view="dmca">DMCA / Copyright</button></li>
         </ul>
       </nav>
     </div>
     <div class="footer-bottom">
       <div class="container footer-bottom-inner">
-        <p>&copy; 2026 FTG Box. All rights reserved.</p>
-        <p>Only authorized and licensed content is hosted on this platform.</p>
+        <p>© 2026 FTG Box. All rights reserved.</p>
+        <p>Use only authorized and licensed content.</p>
       </div>
     </div>
   </footer>
 
   <script>
+    /*
+      VIDEO CONFIGURATION
+      Use a Google Drive file that you own or are licensed to embed.
+      Set its sharing permissions so the intended viewers can access it.
+    */
+    const VIDEO_CONFIG = {
+      googleDriveVideoId: "1qTzwCxHidZA_zvBbsrzQS5-Dvmee-bfq"
+    };
 
-    // View Switcher
+    // Create the responsive Google Drive embed.
+    (function setupVideoPlayer() {
+      const player = document.getElementById("video-player");
+      if (!player) return;
 
-    // View Switcher for Live Preview
-    document.querySelectorAll("[data-view]").forEach(trigger => {
-      trigger.addEventListener("click", () => {
-        const target = trigger.getAttribute("data-view");
-        document.querySelectorAll(".page-view").forEach(v => v.classList.add("hidden"));
-        const activeView = document.getElementById(`view-${target}`);
-        if (activeView) activeView.classList.remove("hidden");
+      const videoId = (VIDEO_CONFIG.googleDriveVideoId || "").trim();
+      if (!videoId) {
+        const message = document.getElementById("player-message");
+        if (message) message.innerHTML = "<strong>Video not configured</strong><p>Add your authorized Google Drive video ID in VIDEO_CONFIG.</p>";
+        return;
+      }
 
-        document.querySelectorAll(".nav-link").forEach(nl => {
-          nl.classList.toggle("active", nl.getAttribute("data-view") === target);
-        });
-        document.getElementById("primary-nav").classList.remove("open");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      });
-    });
+      const iframe = document.createElement("iframe");
+      iframe.src = "https://drive.google.com/file/d/" + encodeURIComponent(videoId) + "/preview";
+      iframe.title = "FTG Box featured video";
+      iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      iframe.allowFullscreen = true;
+      iframe.loading = "lazy";
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
 
-    // Mobile Menu
+      const message = document.getElementById("player-message");
+      if (message) message.remove();
+      player.appendChild(iframe);
+    })();
+
+    // Single-page navigation.
+    const nav = document.getElementById("primary-nav");
     const navToggle = document.getElementById("nav-toggle");
-    const primaryNav = document.getElementById("primary-nav");
-    if (navToggle && primaryNav) {
-      navToggle.addEventListener("click", () => {
-        const open = primaryNav.classList.toggle("open");
-        navToggle.setAttribute("aria-expanded", String(open));
+
+    function showView(viewName) {
+      const target = document.getElementById("view-" + viewName);
+      if (!target) return;
+
+      document.querySelectorAll(".page-view").forEach(view => view.classList.add("hidden"));
+      target.classList.remove("hidden");
+
+      document.querySelectorAll("[data-view]").forEach(control => {
+        if (control.classList.contains("nav-link")) {
+          control.classList.toggle("active", control.dataset.view === viewName);
+        }
       });
+
+      nav?.classList.remove("open");
+      navToggle?.setAttribute("aria-expanded", "false");
+      navToggle?.setAttribute("aria-label", "Open navigation menu");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // Allow the clickable brand mark to work with a keyboard.
-    document.querySelectorAll('.brand-logo[role="button"]').forEach(brand => {
-      brand.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          brand.click();
-        }
+    document.querySelectorAll("[data-view]").forEach(control => {
+      control.addEventListener("click", event => {
+        event.preventDefault();
+        showView(control.dataset.view);
+        history.replaceState(null, "", "#" + control.dataset.view);
       });
     });
 
-    // VIDEO CONFIG: Google Drive Video
-const VIDEO_CONFIG = {
-  googleDriveVideoId: "1qTzwCxHidZA_zvBbsrzQS5-Dvmee-bfq"
-};
+    navToggle?.addEventListener("click", () => {
+      const isOpen = nav.classList.toggle("open");
+      navToggle.setAttribute("aria-expanded", String(isOpen));
+      navToggle.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+    });
 
-const player = document.getElementById("video-player");
-const playerMessage = document.getElementById("player-message");
-const videoId = VIDEO_CONFIG.googleDriveVideoId.trim();
+    // Close mobile menu with Escape.
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && nav?.classList.contains("open")) {
+        nav.classList.remove("open");
+        navToggle?.setAttribute("aria-expanded", "false");
+      }
+    });
 
-if (player && videoId) {
-  const iframe = document.createElement("iframe");
+    // Contact form: front-end validation only; no message is sent.
+    const contactForm = document.getElementById("contact-form");
+    contactForm?.addEventListener("submit", event => {
+      event.preventDefault();
+      const name = document.getElementById("c-name").value.trim();
+      const email = document.getElementById("c-email").value.trim();
+      const message = document.getElementById("c-msg").value.trim();
+      const feedback = document.getElementById("form-feedback");
 
-  iframe.src = `https://drive.google.com/file/d/${encodeURIComponent(videoId)}/preview`;
-  iframe.title = "Featured movie video player";
-  iframe.allow = "autoplay; encrypted-media; picture-in-picture";
-  iframe.allowFullscreen = true;
-  iframe.loading = "lazy";
-  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 10) {
+        feedback.textContent = "Please enter a valid name, email address, and message (at least 10 characters).";
+        return;
+      }
+      feedback.textContent = "Your details are valid. This demo form does not send messages yet.";
+    });
 
-  iframe.style.width = "100%";
-  iframe.style.height = "100%";
-  iframe.style.position = "absolute";
-  iframe.style.inset = "0";
-  iframe.style.border = "0";
-
-  if (playerMessage) {
-    playerMessage.remove();
-  }
-
-  player.appendChild(iframe);
-}
-
-    // Contact Form Validation
-    const form = document.getElementById("contact-form");
-    if (form) {
-      form.addEventListener("submit", e => {
-        e.preventDefault();
-        const name = document.getElementById("c-name").value.trim();
-        const email = document.getElementById("c-email").value.trim();
-        const msg = document.getElementById("c-msg").value.trim();
-        const fb = document.getElementById("form-feedback");
-        if (name.length < 2 || !email.includes("@") || msg.length < 10) {
-          fb.textContent = "Please complete all required fields accurately.";
-          return;
-        }
-        fb.textContent = "Your details passed validation. This demo form is not connected to an email service yet.";
-      });
+    // Support direct links such as /#about or /#privacy.
+    const initialView = location.hash.replace("#", "");
+    if (initialView && document.getElementById("view-" + initialView)) {
+      showView(initialView);
     }
   </script>
 </body>
