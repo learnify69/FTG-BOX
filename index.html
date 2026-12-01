@@ -46,6 +46,42 @@
     button { color: inherit; }
     .container { width: min(100% - 40px, var(--container)); margin-inline: auto; }
     .hidden { display: none !important; }
+
+    /* Ad-block notice */
+    .adblock-notice {
+      width: min(100% - 32px, 980px);
+      margin: 14px auto;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border: 1px solid rgba(167,139,250,.45);
+      border-radius: 14px;
+      background: linear-gradient(110deg, rgba(139,92,246,.16), rgba(23,23,36,.96));
+      color: var(--text);
+      box-shadow: 0 8px 28px rgba(0,0,0,.2);
+    }
+    .adblock-notice[hidden] { display: none !important; }
+    .adblock-notice p { margin: 0; font-size: .9rem; }
+    .adblock-notice strong { display: block; margin-bottom: 2px; }
+    .adblock-dismiss {
+      flex: 0 0 auto;
+      min-height: 38px;
+      padding: 7px 13px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .adblock-dismiss:hover { border-color: var(--purple-light); }
+    @media (max-width: 520px) {
+      .adblock-notice { align-items: flex-start; flex-direction: column; }
+      .adblock-dismiss { align-self: flex-end; }
+    }
+
     .page-view { min-height: 55vh; }
     :focus-visible { outline: 2px solid var(--purple-light); outline-offset: 3px; }
 
@@ -549,6 +585,14 @@
     </div>
   </header>
 
+
+  <aside class="adblock-notice" id="adblock-notice" role="status" aria-live="polite" hidden>
+    <p><strong>Enjoying FTG Box?</strong>
+      It looks like an ad blocker may be enabled. If you’re comfortable, consider allowing ads on this site to support its running costs. You can dismiss this message and continue browsing.
+    </p>
+    <button class="adblock-dismiss" id="adblock-dismiss" type="button" aria-label="Dismiss ad blocker notice">Continue</button>
+  </aside>
+
   <main>
     <!-- HOME -->
     <div id="view-home" class="page-view">
@@ -867,6 +911,35 @@
 
       if (message) message.remove();
       player.appendChild(iframe);
+    })();
+
+
+    // Lightweight ad-block detection. This only shows a dismissible notice;
+    // it does not block content, redirect visitors, or attempt to bypass blockers.
+    (function setupAdBlockNotice() {
+      const notice = document.getElementById("adblock-notice");
+      const dismiss = document.getElementById("adblock-dismiss");
+      if (!notice || !dismiss) return;
+
+      dismiss.addEventListener("click", () => {
+        notice.hidden = true;
+      });
+
+      window.setTimeout(() => {
+        const bait = document.createElement("div");
+        bait.className = "adsbox ad-placement ad-banner";
+        bait.setAttribute("aria-hidden", "true");
+        bait.style.cssText = "position:absolute;left:-10000px;top:-10000px;width:10px;height:10px;";
+        document.body.appendChild(bait);
+
+        window.setTimeout(() => {
+          const blocked = bait.offsetHeight === 0 ||
+            window.getComputedStyle(bait).display === "none" ||
+            window.getComputedStyle(bait).visibility === "hidden";
+          bait.remove();
+          if (blocked) notice.hidden = false;
+        }, 120);
+      }, 900);
     })();
 
     // Single-page navigation.
