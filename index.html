@@ -914,23 +914,38 @@
     })();
 
 
-    // Improved, non-blocking ad-block detection.
-    // Uses several bait elements and repeated checks to reduce missed detections.
+    // Robust, non-blocking ad-block detection.
     (function setupAdBlockNotice() {
       const notice = document.getElementById("adblock-notice");
       const dismiss = document.getElementById("adblock-dismiss");
-      if (!notice || !dismiss) return;
+      if (!notice || !dismiss || !document.body) return;
 
       let dismissed = false;
       let detected = false;
+      let checking = false;
       let checksRun = 0;
-      const maxChecks = 4;
+      const maxChecks = 5;
       const timers = [];
+      const params = new URLSearchParams(window.location.search);
 
       dismiss.addEventListener("click", () => {
         dismissed = true;
         notice.hidden = true;
       });
+
+      function showNotice(reason) {
+        if (dismissed || detected) return;
+        detected = true;
+        notice.hidden = false;
+        notice.dataset.detection = reason || "blocked";
+      }
+
+      // Test the notice UI without needing an ad-block extension:
+      // open the site with ?adblocktest=1
+      if (params.get("adblocktest") === "1") {
+        showNotice("manual-test");
+        return;
+      }
 
       function makeProbe(className) {
         const probe = document.createElement("div");
@@ -938,18 +953,17 @@
         probe.setAttribute("aria-hidden", "true");
         probe.setAttribute("role", "presentation");
         probe.style.cssText = [
-          "position:fixed",
+          "position:absolute",
           "left:-10000px",
           "top:0",
-          "width:12px",
-          "height:12px",
-          "min-width:12px",
-          "min-height:12px",
+          "width:10px",
+          "height:10px",
+          "min-width:10px",
+          "min-height:10px",
           "display:block",
           "visibility:visible",
           "opacity:1",
-          "pointer-events:none",
-          "z-index:-1"
+          "pointer-events:none"
         ].join(";");
         document.body.appendChild(probe);
         return probe;
@@ -962,56 +976,56 @@
         return style.display === "none" ||
           style.visibility === "hidden" ||
           Number(style.opacity) === 0 ||
-          rect.width === 0 ||
-          rect.height === 0 ||
-          probe.offsetWidth === 0 ||
-          probe.offsetHeight === 0;
+          rect.width < 1 ||
+          rect.height < 1 ||
+          probe.offsetWidth < 1 ||
+          probe.offsetHeight < 1;
       }
 
       function runDetection() {
-        if (dismissed || detected || !document.body) return;
+        if (dismissed || detected || checking || !document.body) return;
+        checking = true;
 
-        const probes = [
-          makeProbe("adsbox"),
-          makeProbe("ad-placement"),
-          makeProbe("ad-banner"),
-          makeProbe("ad-unit")
+        const classes = [
+          "adsbox", "ad-placement", "ad-banner", "ad-unit",
+          "ad-container", "ad-wrapper", "adsbygoogle", "text-ad",
+          "doubleclick", "sponsor-ad"
         ];
+        const probes = classes.map(makeProbe);
 
-        // Allow CSS-based blocker rules to apply before measuring.
+        // Wait two frames so cosmetic filter rules can apply.
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(() => {
             const blockedCount = probes.filter(probeIsBlocked).length;
             probes.forEach(probe => probe.remove());
             checksRun += 1;
+            checking = false;
 
-            // One blocked probe is enough because these names are dedicated
-            // ad-related bait selectors, not visible site content.
-            if (blockedCount > 0) {
-              detected = true;
-              notice.hidden = false;
-              notice.dataset.detection = "blocked";
+            // Require two blocked bait selectors to reduce false positives.
+            if (blockedCount >= 2) {
+              showNotice("cosmetic-filter");
               return;
             }
 
             if (checksRun < maxChecks) {
-              const delay = checksRun === 1 ? 1800 : checksRun === 2 ? 3500 : 6000;
+              const delay = [1800, 3500, 6000, 9000][checksRun - 1] || 9000;
               timers.push(window.setTimeout(runDetection, delay));
             }
           });
         });
       }
 
-      // Start after the page and ad scripts have had time to initialize.
-      if (document.readyState === "complete") {
-        timers.push(window.setTimeout(runDetection, 1200));
-      } else {
-        window.addEventListener("load", () => {
-          timers.push(window.setTimeout(runDetection, 1200));
-        }, { once: true });
+      function startChecks() {
+        if (dismissed || detected) return;
+        timers.push(window.setTimeout(runDetection, 900));
       }
 
-      // Re-check after returning to the tab; never re-open after dismissal.
+      if (document.readyState === "complete") {
+        startChecks();
+      } else {
+        window.addEventListener("load", startChecks, { once: true });
+      }
+
       window.addEventListener("pageshow", () => {
         if (!dismissed && !detected && checksRun < maxChecks) runDetection();
       });
@@ -1020,7 +1034,6 @@
           runDetection();
         }
       });
-
       window.addEventListener("pagehide", () => {
         timers.forEach(timer => window.clearTimeout(timer));
       }, { once: true });
