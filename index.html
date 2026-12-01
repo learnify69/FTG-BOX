@@ -655,32 +655,37 @@
       });
     });
 
-    // VIDEO CONFIG: paste only the Google Drive file ID here (not the full URL).
-    // Example format: "1AbC...xyz"
-    const VIDEO_CONFIG = {
-      googleDriveVideoId: "1qTzwCxHidZA_zvBbsrzQ5S-Dvmee-bfq"
-    };
+    // VIDEO CONFIG: Google Drive Video
+const VIDEO_CONFIG = {
+  googleDriveVideoId: "1qTzwCxHidZA_zvBbsrzQS5-Dvmee-bfq"
+};
 
-    const player = document.getElementById("video-player");
-    const playerMessage = document.getElementById("player-message");
-    const videoId = VIDEO_CONFIG.googleDriveVideoId.trim();
+const player = document.getElementById("video-player");
+const playerMessage = document.getElementById("player-message");
+const videoId = VIDEO_CONFIG.googleDriveVideoId.trim();
 
-    if (player && videoId) {
-      const iframe = document.createElement("iframe");
-      iframe.src = `https://drive.google.com/file/d/${encodeURIComponent(videoId)}/preview`;
-      iframe.title = "Featured movie video player";
-      iframe.allow = "autoplay; encrypted-media; picture-in-picture";
-      iframe.allowFullscreen = true;
-      iframe.loading = "lazy";
-      iframe.referrerPolicy = "strict-origin-when-cross-origin";
-      iframe.style.width = "100%";
-      iframe.style.height = "100%";
-      iframe.style.position = "absolute";
-      iframe.style.inset = "0";
-      iframe.style.border = "0";
-      if (playerMessage) playerMessage.remove();
-      player.appendChild(iframe);
-    }
+if (player && videoId) {
+  const iframe = document.createElement("iframe");
+
+  iframe.src = `https://drive.google.com/file/d/${encodeURIComponent(videoId)}/preview`;
+  iframe.title = "Featured movie video player";
+  iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+  iframe.allowFullscreen = true;
+  iframe.loading = "lazy";
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+
+  iframe.style.width = "100%";
+  iframe.style.height = "100%";
+  iframe.style.position = "absolute";
+  iframe.style.inset = "0";
+  iframe.style.border = "0";
+
+  if (playerMessage) {
+    playerMessage.remove();
+  }
+
+  player.appendChild(iframe);
+}
 
     // Contact Form Validation
     const form = document.getElementById("contact-form");
