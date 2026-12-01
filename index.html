@@ -556,6 +556,21 @@
     }
 
   </style>
+  <script>
+    // Capture failures from FTG Box's real ad-provider scripts before they load.
+    (function () {
+      const failed = [];
+      window.__ftgAdBlockSignals = { failedScripts: failed };
+      document.addEventListener('error', function (event) {
+        const target = event.target;
+        if (!target || target.tagName !== 'SCRIPT' || !target.src) return;
+        try {
+          const host = new URL(target.src, location.href).hostname.toLowerCase();
+          if ((host === 'bancadeltempoidea.org' || host === 'aarems.org') && !failed.includes(target.src)) failed.push(target.src);
+        } catch (_) {}
+      }, true);
+    })();
+  </script>
 </head>
 
 <body>
@@ -588,7 +603,7 @@
 
   <aside class="adblock-notice" id="adblock-notice" role="status" aria-live="polite" hidden>
     <p><strong>Enjoying FTG Box?</strong>
-      It looks like an ad blocker may be enabled. If you’re comfortable, consider allowing ads on this site to support its running costs. You can dismiss this message and continue browsing.
+      Our checks suggest that ads may be blocked or unavailable. If you’re comfortable, consider allowing ads on this site to support its running costs. You can dismiss this message and continue browsing.
     </p>
     <button class="adblock-dismiss" id="adblock-dismiss" type="button" aria-label="Dismiss ad blocker notice">Continue</button>
   </aside>
@@ -914,129 +929,59 @@
     })();
 
 
-    // Robust, non-blocking ad-block detection.
+    // Multi-signal detector: CSS bait checks plus failed requests to the actual ad scripts.
     (function setupAdBlockNotice() {
-      const notice = document.getElementById("adblock-notice");
-      const dismiss = document.getElementById("adblock-dismiss");
+      const notice = document.getElementById('adblock-notice');
+      const dismiss = document.getElementById('adblock-dismiss');
       if (!notice || !dismiss || !document.body) return;
-
-      let dismissed = false;
-      let detected = false;
-      let checking = false;
-      let checksRun = 0;
-      const maxChecks = 5;
+      let dismissed = false, detected = false, checking = false, checksRun = 0;
       const timers = [];
-      const params = new URLSearchParams(window.location.search);
-
-      dismiss.addEventListener("click", () => {
-        dismissed = true;
-        notice.hidden = true;
-      });
-
-      function showNotice(reason) {
+      const params = new URLSearchParams(location.search);
+      const debug = params.get('adblockdebug') === '1';
+      const failed = window.__ftgAdBlockSignals ? window.__ftgAdBlockSignals.failedScripts : [];
+      const log = data => { if (debug) console.info('[FTG ad-check]', data); };
+      dismiss.addEventListener('click', () => { dismissed = true; notice.hidden = true; });
+      function showNotice(reason, details) {
         if (dismissed || detected) return;
-        detected = true;
-        notice.hidden = false;
-        notice.dataset.detection = reason || "blocked";
+        detected = true; notice.hidden = false; notice.dataset.detection = reason;
+        log({ result: 'possible-adblock', reason, ...details });
       }
-
-      // Test the notice UI without needing an ad-block extension:
-      // open the site with ?adblocktest=1
-      if (params.get("adblocktest") === "1") {
-        showNotice("manual-test");
-        return;
+      if (params.get('adblocktest') === '1') { showNotice('manual-test', { testMode: true }); return; }
+      function makeProbe(name) {
+        const el = document.createElement('div'); el.className = name;
+        el.setAttribute('aria-hidden', 'true');
+        el.style.cssText = 'position:absolute;left:-10000px;top:0;width:12px;height:12px;min-width:12px;min-height:12px;display:block;visibility:visible;opacity:1;pointer-events:none';
+        document.body.appendChild(el); return el;
       }
-
-      function makeProbe(className) {
-        const probe = document.createElement("div");
-        probe.className = className;
-        probe.setAttribute("aria-hidden", "true");
-        probe.setAttribute("role", "presentation");
-        probe.style.cssText = [
-          "position:absolute",
-          "left:-10000px",
-          "top:0",
-          "width:10px",
-          "height:10px",
-          "min-width:10px",
-          "min-height:10px",
-          "display:block",
-          "visibility:visible",
-          "opacity:1",
-          "pointer-events:none"
-        ].join(";");
-        document.body.appendChild(probe);
-        return probe;
+      function blocked(el) {
+        if (!el || !el.isConnected) return true;
+        const s = getComputedStyle(el), r = el.getBoundingClientRect();
+        return s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) === 0 || r.width < 2 || r.height < 2 || el.offsetWidth < 2 || el.offsetHeight < 2;
       }
-
-      function probeIsBlocked(probe) {
-        if (!probe || !probe.isConnected) return true;
-        const style = window.getComputedStyle(probe);
-        const rect = probe.getBoundingClientRect();
-        return style.display === "none" ||
-          style.visibility === "hidden" ||
-          Number(style.opacity) === 0 ||
-          rect.width < 1 ||
-          rect.height < 1 ||
-          probe.offsetWidth < 1 ||
-          probe.offsetHeight < 1;
-      }
-
-      function runDetection() {
+      function check() {
         if (dismissed || detected || checking || !document.body) return;
         checking = true;
-
-        const classes = [
-          "adsbox", "ad-placement", "ad-banner", "ad-unit",
-          "ad-container", "ad-wrapper", "adsbygoogle", "text-ad",
-          "doubleclick", "sponsor-ad"
-        ];
-        const probes = classes.map(makeProbe);
-
-        // Wait two frames so cosmetic filter rules can apply.
-        window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => {
-            const blockedCount = probes.filter(probeIsBlocked).length;
-            probes.forEach(probe => probe.remove());
-            checksRun += 1;
-            checking = false;
-
-            // Require two blocked bait selectors to reduce false positives.
-            if (blockedCount >= 2) {
-              showNotice("cosmetic-filter");
-              return;
-            }
-
-            if (checksRun < maxChecks) {
-              const delay = [1800, 3500, 6000, 9000][checksRun - 1] || 9000;
-              timers.push(window.setTimeout(runDetection, delay));
-            }
-          });
-        });
+        const names = ['adsbox','ad-placement','ad-banner','ad-unit','ad-container','ad-wrapper','adsbygoogle','text-ad','doubleclick','sponsor-ad','pub_300x250','ad-slot'];
+        const probes = names.map(makeProbe);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const baitCount = probes.filter(blocked).length;
+          probes.forEach(el => el.remove()); checking = false; checksRun++;
+          const failedUrls = Array.from(new Set(failed));
+          const networkSignal = failedUrls.length >= 2;
+          const cosmeticSignal = baitCount >= 2;
+          log({ attempt: checksRun, blockedBaits: baitCount, failedAdScripts: failedUrls, networkSignal, cosmeticSignal });
+          if (networkSignal || cosmeticSignal || (failedUrls.length >= 1 && baitCount >= 1)) {
+            const reason = networkSignal && cosmeticSignal ? 'network-and-cosmetic' : networkSignal ? 'ad-script-load-failure' : cosmeticSignal ? 'cosmetic-filter' : 'mixed-signals';
+            showNotice(reason, { blockedBaits: baitCount, failedAdScripts: failedUrls }); return;
+          }
+          if (checksRun < 5) timers.push(setTimeout(check, [1800,3500,6000,9000][checksRun - 1] || 9000));
+        }));
       }
-
-      function startChecks() {
-        if (dismissed || detected) return;
-        timers.push(window.setTimeout(runDetection, 900));
-      }
-
-      if (document.readyState === "complete") {
-        startChecks();
-      } else {
-        window.addEventListener("load", startChecks, { once: true });
-      }
-
-      window.addEventListener("pageshow", () => {
-        if (!dismissed && !detected && checksRun < maxChecks) runDetection();
-      });
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && !dismissed && !detected && checksRun < maxChecks) {
-          runDetection();
-        }
-      });
-      window.addEventListener("pagehide", () => {
-        timers.forEach(timer => window.clearTimeout(timer));
-      }, { once: true });
+      function start() { if (!dismissed && !detected) timers.push(setTimeout(check, 1200)); }
+      if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+      addEventListener('pageshow', () => { if (!dismissed && !detected && checksRun < 5) check(); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !dismissed && !detected && checksRun < 5) check(); });
+      addEventListener('pagehide', () => timers.forEach(clearTimeout), { once: true });
     })();
 
     // Single-page navigation.
