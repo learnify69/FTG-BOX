@@ -151,6 +151,14 @@
       background: var(--card);
       box-shadow: var(--shadow), 0 0 28px rgba(139,92,246,.12);
     }
+    .poster-artwork {
+      display: block;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      object-position: center;
+      background: #11111a;
+    }
     .poster-placeholder {
       aspect-ratio: 2 / 3;
       display: flex;
@@ -548,15 +556,13 @@
         <div class="container hero-grid">
           <div class="hero-poster-wrap">
             <div class="poster-card">
-              <div class="poster-placeholder">
-                <span class="poster-badge">FEATURED PRESENTATION</span>
-                <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#A78BFA" stroke-width="1.5" aria-hidden="true">
-                  <rect x="2" y="2" width="20" height="20" rx="4"/>
-                  <path d="M10 8L16 12L10 16V8Z" fill="#8B5CF6" stroke="none"/>
-                </svg>
-                <p class="poster-caption">Avengers: Doomsday</p>
-                <span class="poster-hint">Add your authorized poster artwork</span>
-              </div>
+              <img
+                class="poster-artwork"
+                src="https://i.pinimg.com/1200x/cb/09/11/cb09119585a6a77efd2d740a374fd7c7.jpg"
+                alt="Avengers: Doomsday poster artwork"
+                loading="eager"
+                decoding="async"
+              >
             </div>
           </div>
 
