@@ -47,43 +47,7 @@
     .container { width: min(100% - 40px, var(--container)); margin-inline: auto; }
     .hidden { display: none !important; }
 
-    /* Full-page ad-block gate: browsing and video remain inaccessible until checks pass. */
-    body.adblock-locked { overflow: hidden !important; }
-    .adblock-notice {
-      position: fixed;
-      inset: 0;
-      z-index: 100000;
-      width: 100%;
-      min-height: 100vh;
-      min-height: 100dvh;
-      margin: 0;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      border: 0;
-      border-radius: 0;
-      background: rgba(9,9,15,.985);
-      color: var(--text);
-      text-align: center;
-    }
-    .adblock-notice[hidden] { display: none !important; }
-    .adblock-notice p { width: min(100%, 560px); margin: 0; font-size: 1rem; line-height: 1.75; }
-    .adblock-notice strong { display: block; margin-bottom: 10px; font-size: clamp(1.4rem, 5vw, 2rem); }
-    .adblock-dismiss {
-      min-height: 46px;
-      padding: 11px 20px;
-      border: 1px solid rgba(167,139,250,.6);
-      border-radius: 10px;
-      background: var(--purple);
-      color: #fff;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .adblock-dismiss:hover { background: #7c3aed; }
-
+    /* Ads are non-blocking: ad delivery failures must never lock the site. */
     .page-view { min-height: 55vh; }
     :focus-visible { outline: 2px solid var(--purple-light); outline-offset: 3px; }
 
@@ -591,12 +555,7 @@
   </header>
 
 
-  <aside class="adblock-notice" id="adblock-notice" role="alertdialog" aria-modal="true" aria-labelledby="adblock-title" aria-describedby="adblock-description" hidden>
-    <p><strong id="adblock-title">Please disable your Ad Blocker</strong>
-      <span id="adblock-description">FTG Box depends on advertising to support this website. We detected that ads may be blocked or unavailable. Please turn off your ad blocker for this website, then select “Check Again”. Browsing and video playback will remain locked until the ad check passes.</span>
-    </p>
-    <button class="adblock-dismiss" id="adblock-dismiss" type="button">I’ve turned it off — Reload & Check Again</button>
-  </aside>
+
 
   <main>
     <!-- HOME -->
@@ -917,151 +876,20 @@
     })();
 
 
-    // Persistent ad-block gate: never expose the page while a re-check is running.
-    (function setupAdBlockNotice() {
-      const notice = document.getElementById('adblock-notice');
-      const retry = document.getElementById('adblock-dismiss');
-      if (!notice || !retry || !document.body) return;
-
-      let detected = false, checking = false, checksRun = 0;
-      let gateActive = false, cleanPasses = 0, manualRecheck = false;
-      const timers = [];
+    // Ad loading failures are diagnostic only; never block browsing or video playback.
+    (function () {
       const params = new URLSearchParams(location.search);
-      const debug = params.get('adblockdebug') === '1';
-      const failed = window.__ftgAdBlockSignals ? window.__ftgAdBlockSignals.failedScripts : [];
-      const log = data => { if (debug) console.info('[FTG ad-check]', data); };
-      const baitNames = [
-        'adsbox','ad-placement','ad-banner','ad-unit','ad-container','ad-wrapper',
-        'adsbygoogle','text-ad','doubleclick','sponsor-ad','pub_300x250','ad-slot',
-        'ad-banner-728x90','ad-banner-300x250','ad-slot-1','ad-slot-2',
-        'adsbygoogle-noablate','adunit','ad-unit-container','advertisement'
-      ];
-
-      function setLocked(locked) {
-        document.body.classList.toggle('adblock-locked', locked);
-        document.querySelectorAll('body > :not(#adblock-notice)').forEach(el => {
-          el.inert = locked;
-          if (locked) el.setAttribute('aria-hidden', 'true');
-          else el.removeAttribute('aria-hidden');
-        });
-        notice.hidden = !locked;
-        if (locked) retry.focus();
-      }
-
-      function showNotice(reason, details) {
-        detected = true;
-        gateActive = true;
-        notice.dataset.detection = reason;
-        setLocked(true);
-        log({ result: 'site-locked', reason, ...details });
-      }
-
-      function makeProbe(name) {
-        const el = document.createElement('div');
-        el.className = name;
-        el.setAttribute('aria-hidden', 'true');
-        el.style.cssText = 'position:fixed!important;left:-10000px!important;top:0!important;width:12px!important;height:12px!important;min-width:12px!important;min-height:12px!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:none!important';
-        document.body.appendChild(el);
-        return el;
-      }
-
-      function blocked(el) {
-        if (!el || !el.isConnected) return true;
-        const style = getComputedStyle(el), rect = el.getBoundingClientRect();
-        return style.display === 'none' || style.visibility === 'hidden' ||
-          Number(style.opacity) === 0 || rect.width < 2 || rect.height < 2 ||
-          el.offsetWidth < 2 || el.offsetHeight < 2;
-      }
-
-      function scheduleNext() {
-        if (checksRun < 6) {
-          const delays = [1500, 2500, 4000, 6000, 8000];
-          timers.push(setTimeout(check, delays[checksRun - 1] || 8000));
-        }
-      }
-
-      function check() {
-        if (checking || !document.body || (detected && !manualRecheck)) return;
-        checking = true;
-        const probes = baitNames.map(makeProbe);
-
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          const baitCount = probes.filter(blocked).length;
-          probes.forEach(el => el.remove());
-          checking = false;
-          checksRun++;
-
-          // Do not erase failed requests: a button click cannot erase evidence of blocked ad scripts.
-          const failedUrls = Array.from(new Set(failed));
-          // Require repeated provider-script failures or several independently
-          // hidden ad probes. A single transient request failure/filter rule
-          // should not lock visitors out.
-          const networkSignal = failedUrls.length >= 2;
-          const cosmeticSignal = baitCount >= 3;
-          const blockedNow = networkSignal || cosmeticSignal;
-          log({ attempt: checksRun, blockedBaits: baitCount, failedAdScripts: failedUrls, networkSignal, cosmeticSignal, gateActive, cleanPasses });
-
-          if (blockedNow) {
-            cleanPasses = 0;
-            manualRecheck = false;
-            const reason = networkSignal && cosmeticSignal ? 'network-and-cosmetic' : networkSignal ? 'repeated-ad-script-load-failure' : 'multiple-cosmetic-filters';
-            showNotice(reason, { blockedBaits: baitCount, failedAdScripts: failedUrls });
-            return;
-          }
-
-          // If the page was gated, require two consecutive clean scans before unlocking.
-          if (gateActive) {
-            cleanPasses++;
-            if (cleanPasses >= 2) {
-              gateActive = false;
-              detected = false;
-              manualRecheck = false;
-              notice.removeAttribute('data-detection');
-              setLocked(false);
-              log({ result: 'unlocked-after-two-clean-checks' });
-              return;
-            }
-            manualRecheck = true;
-            scheduleNext();
-            return;
-          }
-
-          manualRecheck = false;
-          if (checksRun < 6) scheduleNext();
-        }));
-      }
-
-      function start() {
-        timers.push(setTimeout(check, 1200));
-      }
-
-      retry.addEventListener('click', () => {
-        if (checking) return;
-        // Reload so the real Adsterra scripts are requested again after the
-        // visitor disables the blocker. Old failed-request records are page-
-        // lifetime data and must not poison a manual retry.
-        log({ action: 'manual-recheck-reload', previousFailedScripts: Array.from(new Set(failed)) });
-        retry.disabled = true;
-        retry.textContent = 'Checking again…';
-        location.reload();
-      });
-
-      if (params.get('adblocktest') === '1') {
-        showNotice('manual-test', { testMode: true });
-        return;
-      }
-
-      if (document.readyState === 'complete') start();
-      else addEventListener('load', start, { once: true });
-
-      addEventListener('pageshow', () => {
-        if (!detected && !checking && checksRun < 6) check();
-      });
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && !detected && !checking && checksRun < 6) check();
-      });
-      addEventListener('pagehide', () => timers.forEach(clearTimeout), { once: true });
+      if (params.get('adblockdebug') !== '1') return;
+      const failed = window.__ftgAdBlockSignals?.failedScripts || [];
+      addEventListener('load', () => {
+        setTimeout(() => console.info('[FTG ad-check] Non-blocking diagnostics:', {
+          failedAdScripts: Array.from(new Set(failed)),
+          note: 'Ad script failures are recorded for debugging only. Site access is not restricted.'
+        }), 1500);
+      }, { once: true });
     })();
+
+
 
     // Single-page navigation.
     const nav = document.getElementById("primary-nav");
