@@ -592,7 +592,7 @@
     <p><strong id="adblock-title">Please disable your Ad Blocker</strong>
       <span id="adblock-description">FTG Box depends on advertising to support this website. We detected that ads may be blocked or unavailable. Please turn off your ad blocker for this website, then select “Check Again”. Browsing and video playback will remain locked until the ad check passes.</span>
     </p>
-    <button class="adblock-dismiss" id="adblock-dismiss" type="button">I’ve turned it off — Check Again</button>
+    <button class="adblock-dismiss" id="adblock-dismiss" type="button">I’ve turned it off — Reload & Check Again</button>
   </aside>
 
   <main>
@@ -1024,15 +1024,18 @@
 
           // Do not erase failed requests: a button click cannot erase evidence of blocked ad scripts.
           const failedUrls = Array.from(new Set(failed));
-          const networkSignal = failedUrls.length >= 1;
-          const cosmeticSignal = baitCount >= 1;
-          const blockedNow = networkSignal && cosmeticSignal;
+          // Require repeated provider-script failures or several independently
+          // hidden ad probes. A single transient request failure/filter rule
+          // should not lock visitors out.
+          const networkSignal = failedUrls.length >= 2;
+          const cosmeticSignal = baitCount >= 3;
+          const blockedNow = networkSignal || cosmeticSignal;
           log({ attempt: checksRun, blockedBaits: baitCount, failedAdScripts: failedUrls, networkSignal, cosmeticSignal, gateActive, cleanPasses });
 
           if (blockedNow) {
             cleanPasses = 0;
             manualRecheck = false;
-            const reason = networkSignal && cosmeticSignal ? 'network-and-cosmetic' : networkSignal ? 'ad-script-load-failure' : 'cosmetic-filter';
+            const reason = networkSignal && cosmeticSignal ? 'network-and-cosmetic' : networkSignal ? 'repeated-ad-script-load-failure' : 'multiple-cosmetic-filters';
             showNotice(reason, { blockedBaits: baitCount, failedAdScripts: failedUrls });
             return;
           }
@@ -1065,17 +1068,13 @@
 
       retry.addEventListener('click', () => {
         if (checking) return;
-        // Keep the full-screen gate active throughout the re-check. Never briefly reveal the page.
-        gateActive = true;
-        detected = false;
-        manualRecheck = true;
-        cleanPasses = 0;
-        checksRun = 0;
-        timers.forEach(clearTimeout);
-        timers.length = 0;
-        setLocked(true);
-        log({ action: 'manual-recheck-started', retainedFailedScripts: Array.from(new Set(failed)) });
-        timers.push(setTimeout(check, 500));
+        // Reload so the real Adsterra scripts are requested again after the
+        // visitor disables the blocker. Old failed-request records are page-
+        // lifetime data and must not poison a manual retry.
+        log({ action: 'manual-recheck-reload', previousFailedScripts: Array.from(new Set(failed)) });
+        retry.disabled = true;
+        retry.textContent = 'Checking again…';
+        location.reload();
       });
 
       if (params.get('adblocktest') === '1') {
