@@ -553,9 +553,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="/FTG-BOX/icons/icon-192.svg">
 
-  <!-- Adsterra Popunder: Adsterra requires this script before the closing head tag. -->
-  <script async data-cfasync="false" src="https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c"></script>
-
 </head>
 
 <body>
@@ -705,6 +702,15 @@
             social.dataset.cfasync = "false";
             social.src = "https://bancadeltempoidea.org/14/0c4be66b5f4068e8040562e67e345102";
             document.body.appendChild(social);
+          }
+
+          // Restore the original Popunder loader: attach it dynamically in the body.
+          if (ADSTERRA_OPTIONAL_UNITS.enablePopunder) {
+            const popunder = document.createElement("script");
+            popunder.async = true;
+            popunder.dataset.cfasync = "false";
+            popunder.src = "https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c";
+            document.body.appendChild(popunder);
           }
 
         })();
