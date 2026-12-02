@@ -1245,10 +1245,22 @@
       const sdkScript = document.querySelector('script[src*="OneSignalSDK.page.js"]');
 
       if (!panel || !button || !status) return;
-      if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR_ONESIGNAL_APP_ID") return;
-      if (!("Notification" in window) || !("serviceWorker" in navigator)) return;
+      if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR_ONESIGNAL_APP_ID") {
+        panel.hidden = false;
+        status.textContent = "Push notifications are not configured yet. Please contact the site administrator.";
+        button.disabled = true;
+        return;
+      }
 
+      // Always reveal the opt-in panel first. Unsupported browser APIs should
+      // explain the limitation instead of silently hiding the entire control.
       panel.hidden = false;
+      if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+        status.textContent = "This browser does not support web push notifications. Open FTG Box in an up-to-date version of Chrome or install the app, then try again.";
+        button.disabled = true;
+        return;
+      }
+
       let oneSignalReady = false;
 
       window.OneSignalDeferred = window.OneSignalDeferred || [];
