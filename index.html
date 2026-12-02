@@ -344,6 +344,16 @@
     .youtube-facade-label { position: absolute; z-index: 1; left: 14px; bottom: 12px; color: #fff; font-size: .82rem; font-weight: 700; text-shadow: 0 1px 4px #000; }
     .player-footnote { margin: 12px 0 0; color: var(--muted); font-size: .83rem; }
 
+    /* Push notification opt-in card */
+    .push-optin { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin:18px 0 0; padding:15px 16px; border:1px solid var(--border); border-radius:14px; background:var(--card); }
+    .push-optin-copy { min-width:0; flex:1; }
+    .push-optin-copy strong { display:block; color:#fff; font-size:.94rem; }
+    .push-optin-copy span { display:block; margin-top:3px; color:var(--muted); font-size:.8rem; }
+    .push-optin button { min-height:42px; padding:9px 14px; border:0; border-radius:10px; background:var(--purple); color:#fff; font-weight:800; cursor:pointer; }
+    .push-optin button:disabled { opacity:.65; cursor:wait; }
+    .push-optin[hidden] { display:none !important; }
+    @media (max-width:520px) { .push-optin { align-items:stretch; flex-direction:column; } .push-optin button { width:100%; } }
+
     /* Movie information and legal pages */
     .movie-info-section { padding-bottom: 48px; scroll-margin-top: 90px; }
     .surface-card {
@@ -599,6 +609,7 @@
     })();
   </script>
 
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <link rel="manifest" href="/FTG-BOX/manifest.json">
   <link rel="icon" href="/FTG-BOX/icons/icon-192.svg" type="image/svg+xml">
   <meta name="mobile-web-app-capable" content="yes">
@@ -710,6 +721,14 @@
         <p class="player-footnote">
           Playback note: The video must allow embedding on external websites. Some videos may be unavailable because of the owner's embed settings, age restrictions, regional restrictions, or copyright rules.
         </p>
+
+        <section class="push-optin" id="ftg-push-optin" hidden aria-live="polite">
+          <div class="push-optin-copy">
+            <strong>Get FTG Box updates</strong>
+            <span id="ftg-push-status">Enable notifications for new videos and important updates.</span>
+          </div>
+          <button type="button" id="ftg-push-enable">Enable Notifications</button>
+        </section>
 
         <!-- Non-intrusive Adsterra placements: below the video player -->
         <section class="ad-area" aria-label="Advertisements">
@@ -1214,6 +1233,73 @@
     if (initialView && document.getElementById("view-" + initialView)) {
       showView(initialView);
     }
+  </script>
+
+  <script>
+    // FTG Box Web Push via OneSignal. Replace the placeholder with the App ID from your OneSignal dashboard.
+    (function setupFTGPush() {
+      const ONESIGNAL_APP_ID = "YOUR_ONESIGNAL_APP_ID";
+      const panel = document.getElementById("ftg-push-optin");
+      const button = document.getElementById("ftg-push-enable");
+      const status = document.getElementById("ftg-push-status");
+      if (!panel || !button || !status) return;
+      if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR_ONESIGNAL_APP_ID") return;
+      if (!("Notification" in window) || !("serviceWorker" in navigator)) return;
+
+      panel.hidden = false;
+      let oneSignalReady = false;
+
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          await OneSignal.init({
+            appId: ONESIGNAL_APP_ID,
+            serviceWorkerPath: "/FTG-BOX/sw.js",
+            serviceWorkerParam: { scope: "/FTG-BOX/" },
+            notifyButton: { enable: false }
+          });
+          oneSignalReady = true;
+          const permission = OneSignal.Notifications.permission;
+          const subscribed = OneSignal.User.PushSubscription.optedIn;
+          if (subscribed || permission) {
+            status.textContent = "Notifications are enabled on this device.";
+            button.hidden = true;
+          } else if (Notification.permission === "denied") {
+            status.textContent = "Notifications are blocked in browser settings. Allow them there to subscribe.";
+            button.disabled = true;
+          }
+        } catch (error) {
+          console.warn("[FTG Push] OneSignal initialization failed:", error);
+          status.textContent = "Notifications could not be initialized. Please try again later.";
+        }
+      });
+
+      button.addEventListener("click", async () => {
+        if (!oneSignalReady) {
+          status.textContent = "Notification service is still loading. Please try again in a moment.";
+          return;
+        }
+        button.disabled = true;
+        status.textContent = "Waiting for notification permission…";
+        try {
+          await window.OneSignalDeferred.push(async function (OneSignal) {
+            await OneSignal.Notifications.requestPermission();
+            if (OneSignal.Notifications.permission) {
+              await OneSignal.User.PushSubscription.optIn();
+              status.textContent = "Notifications enabled. Thank you!";
+              button.hidden = true;
+            } else {
+              status.textContent = "Permission was not granted. You can enable notifications in browser settings.";
+              button.disabled = false;
+            }
+          });
+        } catch (error) {
+          console.warn("[FTG Push] Subscription request failed:", error);
+          status.textContent = "Could not enable notifications. Please try again.";
+          button.disabled = false;
+        }
+      });
+    })();
   </script>
 
   <script>
