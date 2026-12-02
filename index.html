@@ -553,6 +553,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="/FTG-BOX/icons/icon-192.svg">
 
+  <!-- Adsterra Popunder: Adsterra requires this script before the closing head tag. -->
+  <script async data-cfasync="false" src="https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c"></script>
+
 </head>
 
 <body>
@@ -704,14 +707,6 @@
             document.body.appendChild(social);
           }
 
-          // Load the configured Adsterra Popunder unit; browser popup policies may limit display.
-          if (ADSTERRA_OPTIONAL_UNITS.enablePopunder) {
-            const popunder = document.createElement("script");
-            popunder.async = true;
-            popunder.dataset.cfasync = "false";
-            popunder.src = "https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c";
-            document.body.appendChild(popunder);
-          }
         })();
       </script>
 
