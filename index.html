@@ -1236,12 +1236,14 @@
   </script>
 
   <script>
-    // FTG Box Web Push via OneSignal. Replace the placeholder with the App ID from your OneSignal dashboard.
+    // FTG Box Web Push via OneSignal Web SDK v16.
     (function setupFTGPush() {
       const ONESIGNAL_APP_ID = "87636fcb-2801-4307-adfd-6d8b1bfa7f8e";
       const panel = document.getElementById("ftg-push-optin");
       const button = document.getElementById("ftg-push-enable");
       const status = document.getElementById("ftg-push-status");
+      const sdkScript = document.querySelector('script[src*="OneSignalSDK.page.js"]');
+
       if (!panel || !button || !status) return;
       if (!ONESIGNAL_APP_ID || ONESIGNAL_APP_ID === "YOUR_ONESIGNAL_APP_ID") return;
       if (!("Notification" in window) || !("serviceWorker" in navigator)) return;
@@ -1250,28 +1252,53 @@
       let oneSignalReady = false;
 
       window.OneSignalDeferred = window.OneSignalDeferred || [];
-      window.OneSignalDeferred.push(async function (OneSignal) {
-        try {
-          await OneSignal.init({
-            appId: ONESIGNAL_APP_ID,
-            serviceWorkerPath: "/FTG-BOX/sw.js",
-            serviceWorkerParam: { scope: "/FTG-BOX/" },
-            notifyButton: { enable: false }
+
+      // OneSignalDeferred.push() returns the queue length, not the callback's Promise.
+      // Wrap deferred work so initialization and subscription errors can be caught reliably.
+      function runOneSignal(callback) {
+        return new Promise((resolve, reject) => {
+          window.OneSignalDeferred.push(async function (OneSignal) {
+            try {
+              resolve(await callback(OneSignal));
+            } catch (error) {
+              reject(error);
+            }
           });
-          oneSignalReady = true;
-          const permission = OneSignal.Notifications.permission;
-          const subscribed = OneSignal.User.PushSubscription.optedIn;
-          if (subscribed || permission) {
-            status.textContent = "Notifications are enabled on this device.";
-            button.hidden = true;
-          } else if (Notification.permission === "denied") {
-            status.textContent = "Notifications are blocked in browser settings. Allow them there to subscribe.";
-            button.disabled = true;
-          }
-        } catch (error) {
-          console.warn("[FTG Push] OneSignal initialization failed:", error);
-          status.textContent = "Notifications could not be initialized. Please try again later.";
+        });
+      }
+
+      sdkScript?.addEventListener("error", () => {
+        oneSignalReady = false;
+        status.textContent = "The notification service could not load. Please refresh and try again.";
+        button.disabled = true;
+      }, { once: true });
+
+      runOneSignal(async function (OneSignal) {
+        await OneSignal.init({
+          appId: ONESIGNAL_APP_ID,
+          serviceWorkerPath: "/FTG-BOX/sw.js",
+          serviceWorkerParam: { scope: "/FTG-BOX/" },
+          notifyButton: { enable: false }
+        });
+
+        oneSignalReady = true;
+        const subscribed = OneSignal.User.PushSubscription.optedIn;
+
+        if (subscribed) {
+          status.textContent = "Notifications are enabled on this device.";
+          button.hidden = true;
+        } else if (Notification.permission === "denied") {
+          status.textContent = "Notifications are blocked in browser settings. Allow them there, then reload this page.";
+          button.disabled = true;
+        } else if (Notification.permission === "granted") {
+          status.textContent = "Browser permission is already granted. Tap below to finish subscribing.";
+        } else {
+          status.textContent = "Enable notifications for new videos and important updates.";
         }
+      }).catch(error => {
+        console.error("[FTG Push] OneSignal initialization failed:", error);
+        status.textContent = "Notifications could not be initialized. Check the site configuration and try again.";
+        button.disabled = true;
       });
 
       button.addEventListener("click", async () => {
@@ -1279,23 +1306,37 @@
           status.textContent = "Notification service is still loading. Please try again in a moment.";
           return;
         }
+
         button.disabled = true;
         status.textContent = "Waiting for notification permission…";
+
         try {
-          await window.OneSignalDeferred.push(async function (OneSignal) {
-            await OneSignal.Notifications.requestPermission();
-            if (OneSignal.Notifications.permission) {
-              await OneSignal.User.PushSubscription.optIn();
+          await runOneSignal(async function (OneSignal) {
+            if (Notification.permission !== "granted") {
+              await OneSignal.Notifications.requestPermission();
+            }
+
+            if (!OneSignal.Notifications.permission) {
+              status.textContent = Notification.permission === "denied"
+                ? "Permission was denied. Allow notifications in your browser settings, then reload this page."
+                : "Permission was not granted. You can try again whenever you are ready.";
+              button.disabled = Notification.permission === "denied";
+              return;
+            }
+
+            await OneSignal.User.PushSubscription.optIn();
+
+            if (OneSignal.User.PushSubscription.optedIn) {
               status.textContent = "Notifications enabled. Thank you!";
               button.hidden = true;
             } else {
-              status.textContent = "Permission was not granted. You can enable notifications in browser settings.";
+              status.textContent = "Permission is granted, but subscription is not confirmed yet. Please try again.";
               button.disabled = false;
             }
           });
         } catch (error) {
-          console.warn("[FTG Push] Subscription request failed:", error);
-          status.textContent = "Could not enable notifications. Please try again.";
+          console.error("[FTG Push] Subscription request failed:", error);
+          status.textContent = "Could not enable notifications. Please check your connection and try again.";
           button.disabled = false;
         }
       });
