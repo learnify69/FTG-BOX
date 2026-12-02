@@ -1,5 +1,5 @@
 /* FTG Box PWA service worker — scoped to /FTG-BOX/. */
-const CACHE_NAME = "ftg-box-shell-v5";
+const CACHE_NAME = "ftg-box-shell-v6";
 const APP_ROOT = "/FTG-BOX/";
 const OFFLINE_URL = APP_ROOT + "offline.html";
 const CORE_ASSETS = [
