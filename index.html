@@ -687,15 +687,15 @@
         </section>
       </section>
 
-      <!-- Optional intrusive Adsterra formats are disabled by default to protect video viewing. -->
+      <!-- Optional Adsterra Social Bar and Popunder placements enabled at the site owner's request. -->
       <script>
         (function () {
           const ADSTERRA_OPTIONAL_UNITS = {
-            enableSocialBar: false,
-            enablePopunder: false
+            enableSocialBar: true,
+            enablePopunder: true
           };
 
-          // Social Bar may overlay page content; keep disabled by default.
+          // Load the configured Adsterra Social Bar unit.
           if (ADSTERRA_OPTIONAL_UNITS.enableSocialBar) {
             const social = document.createElement("script");
             social.async = true;
@@ -704,7 +704,7 @@
             document.body.appendChild(social);
           }
 
-          // Popunder can open a new tab/window after user interaction; keep disabled by default.
+          // Load the configured Adsterra Popunder unit; browser popup policies may limit display.
           if (ADSTERRA_OPTIONAL_UNITS.enablePopunder) {
             const popunder = document.createElement("script");
             popunder.async = true;
