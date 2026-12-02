@@ -657,37 +657,29 @@
           Playback note: The video must allow embedding on external websites. Some videos may be unavailable because of the owner's embed settings, age restrictions, regional restrictions, or copyright rules.
         </p>
 
-        <!-- Non-intrusive Adsterra placements: below the video player -->
+        <!-- Adsterra placements: Native Banner and 468x60 Banner below the video player -->
         <section class="ad-area" aria-label="Advertisements">
           <div class="ad-label">Advertisement</div>
 
           <!-- Adsterra Native Banner -->
-          <div class="ad-native" id="container-b55783ba6f1ef2ad5e8905709d839e10"></div>
-          <script async data-cfasync="false" src="https://bancadeltempoidea.org/21/b55783ba6f1ef2ad5e8905709d839e10"></script>
+          <script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/b55783ba6f1ef2ad5e8905709d839e10"></script>
+          <div id="container-b55783ba6f1ef2ad5e8905709d839e10"></div>
 
-          <!-- Adsterra 468x60 Banner -->
-          <div class="ad-banner-wrap">
-            <div class="ad-banner" id="adsterra-banner-468x60"></div>
-          </div>
+          <!-- Adsterra Banner 468x60 -->
           <script>
-            (function () {
-              window.atOptions = {
-                key: "404cbafb67039b0b3baed7cd5abd46af",
-                format: "iframe",
-                height: 60,
-                width: 468,
-                params: {}
-              };
-              var s = document.createElement("script");
-              s.dataset.cfasync = "false";
-              s.src = "https://bancadeltempoidea.org/22/404cbafb67039b0b3baed7cd5abd46af";
-              document.currentScript.parentNode.insertBefore(s, document.currentScript);
-            })();
+            atOptions = {
+              'key' : '404cbafb67039b0b3baed7cd5abd46af',
+              'format' : 'iframe',
+              'height' : 60,
+              'width' : 468,
+              'params' : {}
+            };
           </script>
+          <script data-cfasync="false" src="https://bancadeltempoidea.org/22/404cbafb67039b0b3baed7cd5abd46af"></script>
         </section>
       </section>
 
-      <!-- Optional Adsterra Social Bar and Popunder placements enabled at the site owner's request. -->
+      <!-- Social Bar and Popunder: original body-injected placement -->
       <script>
         (function () {
           const ADSTERRA_OPTIONAL_UNITS = {
@@ -695,7 +687,6 @@
             enablePopunder: true
           };
 
-          // Load the configured Adsterra Social Bar unit.
           if (ADSTERRA_OPTIONAL_UNITS.enableSocialBar) {
             const social = document.createElement("script");
             social.async = true;
@@ -704,7 +695,6 @@
             document.body.appendChild(social);
           }
 
-          // Restore the original Popunder loader: attach it dynamically in the body.
           if (ADSTERRA_OPTIONAL_UNITS.enablePopunder) {
             const popunder = document.createElement("script");
             popunder.async = true;
@@ -712,7 +702,6 @@
             popunder.src = "https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c";
             document.body.appendChild(popunder);
           }
-
         })();
       </script>
 
