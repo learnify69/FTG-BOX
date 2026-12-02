@@ -1,0 +1,30 @@
+{
+  "id": "/FTG-BOX/",
+  "name": "FTG Box",
+  "short_name": "FTG Box",
+  "description": "FTG Box — a focused video viewing experience.",
+  "start_url": "/FTG-BOX/",
+  "scope": "/FTG-BOX/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#09090f",
+  "theme_color": "#09090f",
+  "icons": [
+    {
+      "src": "/FTG-BOX/icons/ftg-box.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/FTG-BOX/icons/ftg-box.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
