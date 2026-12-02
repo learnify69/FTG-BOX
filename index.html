@@ -327,6 +327,21 @@
       background: #11111a;
     }
     .player-placeholder p { max-width: 48ch; margin: 0; color: var(--muted); font-size: .9rem; }
+    /* Click-to-load YouTube facade: avoids downloading the player until the visitor presses Play. */
+    .youtube-facade {
+      position: absolute; inset: 0; display: grid; place-items: center; width: 100%; height: 100%;
+      padding: 0; overflow: hidden; border: 0; background: #000; color: #fff; cursor: pointer;
+    }
+    .youtube-facade img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .78; }
+    .youtube-facade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.48), rgba(0,0,0,.08)); }
+    .youtube-play-icon {
+      position: relative; z-index: 1; display: grid; place-items: center; width: 76px; height: 54px;
+      border-radius: 16px; background: #f00; color: #fff; font-size: 26px; box-shadow: 0 8px 28px rgba(0,0,0,.45);
+      transition: transform .18s ease, background .18s ease;
+    }
+    .youtube-facade:hover .youtube-play-icon { transform: scale(1.08); background: #d00; }
+    .youtube-facade:focus-visible { outline: 3px solid var(--purple-light); outline-offset: -4px; }
+    .youtube-facade-label { position: absolute; z-index: 1; left: 14px; bottom: 12px; color: #fff; font-size: .82rem; font-weight: 700; text-shadow: 0 1px 4px #000; }
     .player-footnote { margin: 12px 0 0; color: var(--muted); font-size: .83rem; }
 
     /* Movie information and legal pages */
@@ -948,16 +963,41 @@
         return;
       }
 
-      const iframe = document.createElement("iframe");
-      iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId) + "?rel=0&playsinline=1";
-      iframe.title = "FTG Box featured YouTube video";
-      iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
-      iframe.allowFullscreen = true;
-      iframe.loading = "lazy";
-      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      // Show a lightweight YouTube thumbnail first. Load the full iframe only after an intentional tap.
+      const facade = document.createElement("button");
+      facade.type = "button";
+      facade.className = "youtube-facade";
+      facade.setAttribute("aria-label", "Play featured YouTube video");
 
+      const thumbnail = document.createElement("img");
+      thumbnail.src = "https://i.ytimg.com/vi/" + encodeURIComponent(videoId) + "/hqdefault.jpg";
+      thumbnail.alt = "";
+      thumbnail.loading = "lazy";
+      thumbnail.decoding = "async";
+
+      const playIcon = document.createElement("span");
+      playIcon.className = "youtube-play-icon";
+      playIcon.setAttribute("aria-hidden", "true");
+      playIcon.textContent = "▶";
+
+      const label = document.createElement("span");
+      label.className = "youtube-facade-label";
+      label.textContent = "Play video";
+
+      facade.append(thumbnail, playIcon, label);
       if (message) message.remove();
-      player.appendChild(iframe);
+      player.appendChild(facade);
+
+      facade.addEventListener("click", () => {
+        const iframe = document.createElement("iframe");
+        iframe.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(videoId) + "?autoplay=1&rel=0&playsinline=1";
+        iframe.title = "FTG Box featured YouTube video";
+        iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen";
+        iframe.allowFullscreen = true;
+        iframe.loading = "eager";
+        iframe.referrerPolicy = "strict-origin-when-cross-origin";
+        facade.replaceWith(iframe);
+      }, { once: true });
     })();
 
 
