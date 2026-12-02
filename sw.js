@@ -1,5 +1,13 @@
 /* FTG Box PWA service worker — scoped to /FTG-BOX/. */
-const CACHE_NAME = "ftg-box-shell-v2";
+// OneSignal Web SDK shares this service worker registration with the FTG Box PWA.
+try {
+  importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
+} catch (error) {
+  // Keep core PWA/offline support available if the OneSignal SDK CDN is temporarily unreachable.
+  console.warn("[FTG Push] OneSignal worker SDK could not be loaded:", error);
+}
+
+const CACHE_NAME = "ftg-box-shell-v3";
 const APP_ROOT = "/FTG-BOX/";
 const OFFLINE_URL = APP_ROOT + "offline.html";
 const CORE_ASSETS = [
