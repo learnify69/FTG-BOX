@@ -450,6 +450,52 @@
       .hero-actions { grid-template-columns:1fr; }
     }
 
+
+    /* Footer, update prompt and lower-page layout */
+    .movie-info-section { padding: 0 0 clamp(30px,5vw,56px); scroll-margin-top: 90px; }
+    .footer-inner {
+      display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+      align-items:start; gap:32px; padding-block:8px 24px;
+    }
+    .footer-inner > div { min-width:0; }
+    .footer-tagline { max-width:48ch; margin:12px 0 0; color:var(--muted); font-size:.9rem; }
+    .footer-links {
+      display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px 14px;
+      margin:0; padding:0; list-style:none;
+    }
+    .footer-links button {
+      padding:7px 0; border:0; background:transparent; color:var(--muted);
+      font:inherit; font-size:.86rem; cursor:pointer;
+    }
+    .footer-links button:hover { color:#fff; }
+    .footer-bottom { border-top:1px solid var(--border); }
+    .footer-bottom-inner {
+      display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 20px;
+      padding-block:14px; font-size:.78rem;
+    }
+    .footer-bottom-inner p { margin:0; }
+    .pwa-update {
+      position:fixed; z-index:1000; left:16px; right:16px; bottom:calc(16px + env(safe-area-inset-bottom));
+      width:min(560px,calc(100% - 32px)); margin-inline:auto; padding:14px 16px;
+      display:flex; align-items:center; justify-content:space-between; gap:14px;
+      border:1px solid rgba(167,139,250,.45); border-radius:14px;
+      background:#191727; color:#fff; box-shadow:0 14px 40px rgba(0,0,0,.5);
+    }
+    .pwa-update[hidden] { display:none !important; }
+    .pwa-update p { margin:0; color:var(--muted); font-size:.84rem; }
+    .pwa-update p strong { color:#fff; }
+    .pwa-update button {
+      flex:0 0 auto; min-height:40px; padding:8px 16px; border:0;
+      border-radius:10px; background:var(--purple); color:#fff; font-weight:800; cursor:pointer;
+    }
+    @media (max-width:640px) {
+      .footer-inner { grid-template-columns:1fr; gap:18px; padding-bottom:18px; }
+      .footer-links { justify-content:flex-start; gap:6px 16px; }
+      .footer-bottom-inner { flex-direction:column; gap:4px; }
+      .movie-info-section { padding-bottom:30px; }
+      .pwa-update { left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); width:auto; }
+    }
+
 </style>
   <script>
     // Capture failures from FTG Box's real ad-provider scripts before they load.
@@ -613,8 +659,8 @@
       <script>
         (function () {
           const ADSTERRA_OPTIONAL_UNITS = {
-            enableSocialBar: true,
-            enablePopunder: true
+            enableSocialBar: false,
+            enablePopunder: false
           };
 
           // Social Bar may overlay page content; keep disabled by default.
@@ -947,7 +993,7 @@
           const failedUrls = Array.from(new Set(failed));
           const networkSignal = failedUrls.length >= 1;
           const cosmeticSignal = baitCount >= 1;
-          const blockedNow = networkSignal || cosmeticSignal;
+          const blockedNow = networkSignal && cosmeticSignal;
           log({ attempt: checksRun, blockedBaits: baitCount, failedAdScripts: failedUrls, networkSignal, cosmeticSignal, gateActive, cleanPasses });
 
           if (blockedNow) {
