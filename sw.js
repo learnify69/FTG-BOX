@@ -1,5 +1,5 @@
 /* FTG Box PWA service worker — scoped to /FTG-BOX/. */
-const CACHE_NAME = "ftg-box-shell-v13";
+const CACHE_NAME = "ftg-box-shell-v14";
 const APP_ROOT = "/FTG-BOX/";
 const OFFLINE_URL = APP_ROOT + "offline.html";
 const CORE_ASSETS = [
@@ -52,4 +52,52 @@ self.addEventListener("fetch", event => {
     }
     return response;
   })));
+});
+
+// Push notification receiver. A push provider/server must still send subscribed messages.
+self.addEventListener("push", event => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch (_) {
+    payload = { body: event.data ? event.data.text() : "" };
+  }
+
+  const title = payload.title || "FTG Box";
+  const options = {
+    body: payload.body || "There is something new on FTG Box.",
+    icon: APP_ROOT + "icons/icon-192.svg",
+    badge: APP_ROOT + "icons/icon-192.svg",
+    tag: payload.tag || "ftg-box-update",
+    renotify: Boolean(payload.renotify),
+    data: { url: payload.url || APP_ROOT }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const target = new URL(
+    event.notification.data && event.notification.data.url
+      ? event.notification.data.url
+      : APP_ROOT,
+    self.location.origin
+  );
+
+  // Keep notification clicks inside the FTG Box origin and app scope.
+  if (target.origin !== self.location.origin || !target.pathname.startsWith(APP_ROOT)) {
+    target.href = new URL(APP_ROOT, self.location.origin).href;
+  }
+
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin + APP_ROOT) && "focus" in client) {
+        await client.navigate(target.href);
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(target.href);
+  })());
 });
