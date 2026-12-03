@@ -46,8 +46,8 @@ No Critical severity code defect was confirmed from static source review.
 1. Replaced the old error-only diagnostic with passive observation of the four existing Adsterra script elements. It listens for their load/error events and records status; it does not modify script attributes, URLs, publisher keys, execution order or callbacks.
 2. Added read-only cosmetic-filter testing using a temporary off-screen element. The element is removed after each check.
 3. Added a check of the existing Native Banner container for removal/hidden state.
-4. Added the states `normal`, `delayed`, `provider_unavailable`, `possible_block` and `blocked` (multiple independent signals).
-5. Script errors alone are classified as a provider/network failure, not confirmed AdBlock.
+4. Added the states `normal`, `delayed`, `provider_unavailable`, `possible_block` and `blocked`. The strong `blocked` state requires BOTH the cosmetic-filter probe and the existing Native Banner container signal; a failed Adsterra request is never counted as confirmation.
+5. Script errors alone, or script errors combined with only one DOM/filter signal, are classified as provider/network unavailable or possible filtering—not confirmed AdBlock. Provider request failures are excluded from the strong-confirmation signal count.
 6. Added `ANTI_ADBLOCK_MODE = "warning"`; supported values are `off`, `warning` and `soft_gate`. Warning mode is the default and does not block the site. Soft-gate mode can show a dismissible dialog only when multiple independent signals agree. Continue and Check Again remain available.
 7. Added a finite automatic check schedule and a guard against concurrent checks. Manual retry only re-evaluates current browser/script/DOM state; it never reloads or reinitializes an ad.
 8. Corrected YouTube hostname normalization and restricted URL inputs to HTTP(S), accepted YouTube hosts and 11-character IDs. Click-to-load iframe behavior remains in place.
