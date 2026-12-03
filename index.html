@@ -492,20 +492,69 @@
       .pwa-update { left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); width:auto; }
     }
 
-</style>
+
+    /* FTG Box ad-filter notice: advisory only; never blocks the player or page controls. */
+    .ftg-adcheck-overlay {
+      position:fixed; z-index:1200; left:0; right:0; bottom:0;
+      display:flex; justify-content:center; padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+      pointer-events:none;
+    }
+    .ftg-adcheck-overlay[hidden] { display:none !important; }
+    .ftg-adcheck-panel {
+      width:min(100%,560px); max-height:min(72vh,620px); overflow:auto;
+      padding:clamp(18px,4vw,26px); border:1px solid rgba(167,139,250,.48);
+      border-radius:16px; background:#171724; color:#fff;
+      box-shadow:0 18px 55px rgba(0,0,0,.58); pointer-events:auto;
+    }
+    .ftg-adcheck-panel h2 {
+      margin:0 0 9px; font:800 clamp(1.15rem,3vw,1.42rem)/1.25 "Plus Jakarta Sans",Inter,sans-serif;
+    }
+    .ftg-adcheck-panel p,.ftg-adcheck-panel li { color:var(--muted); font-size:.88rem; }
+    .ftg-adcheck-panel p { margin:0 0 10px; }
+    .ftg-adcheck-panel ol { margin:10px 0 16px; padding-left:22px; }
+    .ftg-adcheck-panel li { margin:5px 0; }
+    .ftg-adcheck-actions { display:flex; flex-wrap:wrap; gap:10px; }
+    .ftg-adcheck-actions button {
+      flex:1 1 150px; min-height:44px; padding:10px 14px;
+      border:1px solid var(--border); border-radius:10px;
+      background:var(--card); color:#fff; font:700 .88rem Inter,sans-serif; cursor:pointer;
+    }
+    .ftg-adcheck-actions button:first-child {
+      border-color:rgba(167,139,250,.5); background:var(--purple);
+    }
+    .ftg-adcheck-actions button:disabled { opacity:.65; cursor:wait; }
+    .ftg-adcheck-status {
+      display:block; min-height:1.3em; margin-top:10px;
+      color:var(--purple-light); font-size:.78rem;
+    }
+    @media (max-width:480px) {
+      .ftg-adcheck-overlay { padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
+      .ftg-adcheck-panel { padding:17px; border-radius:13px; }
+      .ftg-adcheck-actions { display:grid; grid-template-columns:1fr; }
+    }
+
+  </style>
   <script>
-    // Capture failures from FTG Box's real ad-provider scripts before they load.
+    // Passive event monitor for the existing Adsterra tags. It never changes or reloads them.
     (function () {
-      const failed = [];
-      window.__ftgAdBlockSignals = { failedScripts: failed };
-      document.addEventListener('error', function (event) {
-        const target = event.target;
-        if (!target || target.tagName !== 'SCRIPT' || !target.src) return;
+      const trackedHosts = new Set(["aarems.org", "bancadeltempoidea.org"]);
+      const scripts = Object.create(null);
+
+      function record(event, status) {
+        const script = event.target;
+        if (!script || script.tagName !== "SCRIPT" || !script.src) return;
         try {
-          const host = new URL(target.src, location.href).hostname.toLowerCase();
-          if ((host === 'bancadeltempoidea.org' || host === 'aarems.org') && !failed.includes(target.src)) failed.push(target.src);
-        } catch (_) {}
-      }, true);
+          const url = new URL(script.src, location.href);
+          if (!trackedHosts.has(url.hostname.toLowerCase())) return;
+          scripts[url.href] = { url: url.href, status: status, timestamp: Date.now() };
+        } catch (_) {
+          // Diagnostics must never affect advertising or page behavior.
+        }
+      }
+
+      document.addEventListener("load", event => record(event, "loaded"), true);
+      document.addEventListener("error", event => record(event, "failed"), true);
+      window.__ftgAdDiagnostics = { scripts: scripts, startedAt: Date.now() };
     })();
   </script>
 
@@ -746,6 +795,28 @@
   </main>
 
 
+  <div class="ftg-adcheck-overlay" id="ftg-adcheck-overlay" hidden>
+    <section class="ftg-adcheck-panel" id="ftg-adcheck-panel" role="region"
+      aria-labelledby="ftg-adcheck-title" aria-describedby="ftg-adcheck-detail">
+      <h2 id="ftg-adcheck-title">Possible ad filtering detected</h2>
+      <p id="ftg-adcheck-detail">
+        Some ad resources may be filtered. FTG Box remains available.
+      </p>
+      <ol>
+        <li>If you use an ad blocker or privacy extension, allowlist this website.</li>
+        <li>Check that your browser or network is not blocking third-party ad requests.</li>
+        <li>Select Check Again. FTG Box will recheck the current state without reloading ad scripts.</li>
+      </ol>
+      <div class="ftg-adcheck-actions">
+        <button type="button" id="ftg-adcheck-retry">Check Again</button>
+        <button type="button" id="ftg-adcheck-continue">Continue to FTG Box</button>
+      </div>
+      <span class="ftg-adcheck-status" id="ftg-adcheck-status" role="status" aria-live="polite"></span>
+    </section>
+  </div>
+
+
+
   <aside class="pwa-update" id="ftg-update-banner" role="status" aria-live="polite" hidden>
     <p><strong>FTG Box update available</strong><br>Refresh to use the latest version.</p>
     <button type="button" id="ftg-update-button">Update</button>
@@ -876,20 +947,240 @@
     })();
 
 
-    // Ad loading failures are diagnostic only; never block browsing or video playback.
-    (function () {
-      const params = new URLSearchParams(location.search);
-      if (params.get('adblockdebug') !== '1') return;
-      const failed = window.__ftgAdBlockSignals?.failedScripts || [];
-      addEventListener('load', () => {
-        setTimeout(() => console.info('[FTG ad-check] Non-blocking diagnostics:', {
-          failedAdScripts: Array.from(new Set(failed)),
-          note: 'Ad script failures are recorded for debugging only. Site access is not restricted.'
-        }), 1500);
-      }, { once: true });
+
+    // Anti-AdBlock detection: passive checks only. Adsterra tags/configuration are never touched.
+    const ANTI_ADBLOCK_MODE = "warning"; // "off" or "warning"; warning is deliberately non-blocking.
+
+    (function setupFTGAdFilterCheck() {
+      if (ANTI_ADBLOCK_MODE === "off") return;
+
+      const diagnostics = window.__ftgAdDiagnostics;
+      const overlay = document.getElementById("ftg-adcheck-overlay");
+      const panel = document.getElementById("ftg-adcheck-panel");
+      const title = document.getElementById("ftg-adcheck-title");
+      const detail = document.getElementById("ftg-adcheck-detail");
+      const retryButton = document.getElementById("ftg-adcheck-retry");
+      const continueButton = document.getElementById("ftg-adcheck-continue");
+      const statusText = document.getElementById("ftg-adcheck-status");
+      if (!diagnostics || !overlay || !panel || !title || !detail || !retryButton || !continueButton) {
+        console.warn("[FTG ad-check] The diagnostic UI or passive monitor is unavailable.");
+        return;
+      }
+
+      const expectedAdScripts = [
+        "https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c",
+        "https://bancadeltempoidea.org/21/b55783ba6f1ef2ad5e8905709d839e10",
+        "https://bancadeltempoidea.org/22/404cbafb67039b0b3baed7cd5abd46af",
+        "https://bancadeltempoidea.org/14/0c4be66b5f4068e8040562e67e345102"
+      ];
+      const finalDelay = 15000;
+      const startedAt = Date.now();
+      let dismissed = false;
+      let checkInProgress = false;
+      let lastResult = { state: "delayed" };
+
+      function getExistingAdScripts() {
+        const found = new Map();
+        document.querySelectorAll("script[src]").forEach(script => {
+          try {
+            const url = new URL(script.src, location.href).href;
+            if (expectedAdScripts.includes(url)) found.set(url, script);
+          } catch (_) {
+            // Ignore non-URL script sources.
+          }
+        });
+        return found;
+      }
+
+      function isHiddenByStyle(element) {
+        if (!element || !element.isConnected) return true;
+        const style = getComputedStyle(element);
+        return element.hidden || style.display === "none" ||
+          style.visibility === "hidden" || style.visibility === "collapse" ||
+          Number(style.opacity) === 0;
+      }
+
+      function getNativeContainerSignal() {
+        const container = document.getElementById("container-b55783ba6f1ef2ad5e8905709d839e10");
+        if (!container || !container.isConnected) return true;
+        const area = container.closest(".ad-area");
+        return isHiddenByStyle(container) || (area ? isHiddenByStyle(area) : false);
+      }
+
+      async function runCosmeticFilterProbe() {
+        if (!document.body) return false;
+        const probes = [
+          { id: "ad-banner", className: "adsbox ad-unit ad-placement" },
+          { id: "ad-container", className: "ad-slot advertisement" }
+        ];
+        const elements = probes.map(item => {
+          const element = document.createElement("div");
+          element.id = item.id;
+          element.className = item.className;
+          element.setAttribute("aria-hidden", "true");
+          element.style.cssText =
+            "position:fixed!important;left:-10000px!important;top:0!important;" +
+            "width:12px!important;height:12px!important;pointer-events:none!important;";
+          document.body.appendChild(element);
+          return element;
+        });
+
+        try {
+          await new Promise(resolve =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          );
+          return elements.some(element => {
+            if (!element.isConnected) return true;
+            const style = getComputedStyle(element);
+            return element.offsetWidth === 0 || element.offsetHeight === 0 ||
+              style.display === "none" || style.visibility === "hidden" ||
+              style.visibility === "collapse" || Number(style.opacity) === 0;
+          });
+        } finally {
+          elements.forEach(element => element.remove());
+        }
+      }
+
+      function renderWarning(state) {
+        if (dismissed) return;
+        const shouldShow = ["blocked", "possible_block", "ads_unavailable"].includes(state);
+        if (!shouldShow) {
+          overlay.hidden = true;
+          return;
+        }
+
+        if (state === "blocked") {
+          title.textContent = "Ad-blocking signals detected";
+          detail.textContent =
+            "The browser is hiding both a diagnostic ad element and the existing Native Banner area. " +
+            "An ad blocker or privacy filter is likely active. FTG Box remains available.";
+        } else if (state === "ads_unavailable") {
+          title.textContent = "Most advertisements could not load";
+          detail.textContent =
+            "Most Adsterra requests did not respond. This may be caused by an ad blocker, privacy filter, " +
+            "network/DNS issue, or an Adsterra outage. The check cannot distinguish these causes with certainty. " +
+            "FTG Box remains available.";
+        } else {
+          title.textContent = "Possible ad filtering detected";
+          detail.textContent =
+            "A browser filter may be hiding ad elements or requests. This is a best-effort check, not a guarantee. " +
+            "FTG Box remains available.";
+        }
+        overlay.hidden = false;
+      }
+
+      function dismissWarning() {
+        dismissed = true;
+        overlay.hidden = true;
+      }
+
+      async function checkAds() {
+        if (checkInProgress) return lastResult;
+        checkInProgress = true;
+        try {
+          const elapsed = Date.now() - startedAt;
+          const offline = navigator.onLine === false;
+          const existing = getExistingAdScripts();
+          let loadedCount = 0;
+          let failedCount = 0;
+          let pendingCount = 0;
+
+          expectedAdScripts.forEach(url => {
+            if (!existing.has(url)) return;
+            const record = diagnostics.scripts[url];
+            const state = record ? record.status : "pending";
+            if (state === "loaded") loadedCount++;
+            else if (state === "failed") failedCount++;
+            else pendingCount++;
+          });
+
+          const missingTagCount = elapsed >= finalDelay
+            ? expectedAdScripts.filter(url => !existing.has(url)).length
+            : 0;
+
+          let cosmeticSignal = false;
+          let containerSignal = false;
+          try {
+            cosmeticSignal = await runCosmeticFilterProbe();
+            containerSignal = getNativeContainerSignal();
+          } catch (error) {
+            console.debug("[FTG ad-check] A diagnostic probe could not run:", error);
+          }
+
+          const nonResponsiveCount = failedCount + pendingCount + missingTagCount;
+          const unavailableSignal = elapsed >= finalDelay &&
+            nonResponsiveCount >= Math.ceil(expectedAdScripts.length * 0.75);
+
+          let state;
+          if (offline) {
+            state = "offline";
+          } else if (cosmeticSignal && containerSignal) {
+            state = "blocked";
+          } else if (cosmeticSignal || (containerSignal && nonResponsiveCount > 0)) {
+            state = "possible_block";
+          } else if (unavailableSignal) {
+            state = "ads_unavailable";
+          } else if (pendingCount > 0 && elapsed < finalDelay) {
+            state = "delayed";
+          } else if (loadedCount > 0) {
+            // One successful ad tag must not hide failures or independent filter signals.
+            state = "normal";
+          } else if (failedCount > 0 || missingTagCount > 0) {
+            state = "ads_unavailable";
+          } else {
+            state = "delayed";
+          }
+
+          lastResult = {
+            state: state,
+            loadedScripts: loadedCount,
+            failedScripts: failedCount,
+            pendingScripts: pendingCount,
+            missingScriptTags: missingTagCount,
+            cosmeticFilterSignal: cosmeticSignal,
+            nativeContainerSignal: containerSignal,
+            supportingSignals: Number(cosmeticSignal) + Number(containerSignal),
+            nonResponsiveScripts: nonResponsiveCount,
+            checkedAt: new Date().toISOString()
+          };
+          window.__ftgAdDiagnostics.result = lastResult;
+          renderWarning(state);
+          return lastResult;
+        } finally {
+          checkInProgress = false;
+        }
+      }
+
+      retryButton.addEventListener("click", async () => {
+        retryButton.disabled = true;
+        statusText.textContent = "Checking browser and ad-resource signals…";
+        try {
+          const result = await checkAds();
+          if (result.state === "normal") {
+            statusText.textContent = "At least one ad script responded and no filter signal was found.";
+          } else if (result.state === "offline") {
+            statusText.textContent = "Your browser is offline. Ad blocking cannot be assessed right now.";
+          } else if (result.state === "delayed") {
+            statusText.textContent = "Ad resources are still loading. You can continue browsing.";
+          } else if (result.state === "ads_unavailable") {
+            statusText.textContent = "Most ad resources remain unavailable. Check your blocker, network, or try again later.";
+          } else {
+            statusText.textContent = "Filtering signals remain. Allowlist FTG Box or continue browsing.";
+          }
+        } finally {
+          retryButton.disabled = false;
+        }
+      });
+
+      continueButton.addEventListener("click", dismissWarning);
+      window.addEventListener("online", () => { checkAds(); });
+      window.addEventListener("load", () => { checkAds(); }, { once: true });
+
+      [1200, 6000, finalDelay].forEach(delay => {
+        window.setTimeout(() => { checkAds(); }, delay);
+      });
+      checkAds();
     })();
-
-
 
     // Single-page navigation.
     const nav = document.getElementById("primary-nav");
