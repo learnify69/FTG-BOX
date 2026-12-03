@@ -1106,19 +1106,21 @@
 
         // A script error alone is never classified as AdBlock: provider and network failures
         // are common and cannot be distinguished from a blocked request by that signal alone.
-        const independentSignals = Number(cosmeticSignal) + Number(containerSignal) + Number(failedCount > 0);
-        const strongBlockSignal = !offline && (
-          (cosmeticSignal && (containerSignal || failedCount > 0)) ||
-          (containerSignal && failedCount > 0)
-        );
+        // A failed provider request is deliberately NOT counted as an independent
+        // confirmation signal. It can be caused by Adsterra, DNS, network or privacy tools.
+        // Only two DOM/cosmetic-filter signals together can reach the strong state.
+        const independentSignals = Number(cosmeticSignal) + Number(containerSignal);
+        const strongBlockSignal = !offline && cosmeticSignal && containerSignal;
 
         let state;
         if (strongBlockSignal) {
           state = "blocked";
-        } else if (cosmeticSignal || containerSignal) {
-          state = "possible_block";
         } else if (loadedCount > 0) {
           state = "normal";
+        } else if (failedCount > 0 && !offline) {
+          state = "provider_unavailable";
+        } else if (cosmeticSignal || containerSignal) {
+          state = "possible_block";
         } else if (!offline && pendingCount > 0 && Date.now() - startedAt < finalDelay) {
           state = "delayed";
         } else {
