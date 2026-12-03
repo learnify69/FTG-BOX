@@ -1,5 +1,5 @@
 /* FTG Box PWA service worker — scoped to /FTG-BOX/. */
-const CACHE_NAME = "ftg-box-shell-v14";
+const CACHE_NAME = "ftg-box-shell-v15";
 const APP_ROOT = "/FTG-BOX/";
 const OFFLINE_URL = APP_ROOT + "offline.html";
 const CORE_ASSETS = [
@@ -9,7 +9,18 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // These two documents are the minimum viable online/offline shell.
+    await cache.add(APP_ROOT);
+    await cache.add(OFFLINE_URL);
+
+    // Optional shell assets must not prevent service-worker installation.
+    await Promise.allSettled(
+      CORE_ASSETS.filter(url => url !== APP_ROOT && url !== OFFLINE_URL)
+        .map(url => cache.add(url))
+    );
+  })());
 });
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(
