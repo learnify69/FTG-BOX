@@ -494,43 +494,43 @@
 
 
     /* FTG Box ad-filter notice: advisory only; never blocks the player or page controls. */
-    .ftg-adcheck-overlay {
+    .ftg-system-notice-overlay {
       position:fixed; z-index:1200; left:0; right:0; bottom:0;
       display:flex; justify-content:center; padding:16px 16px calc(16px + env(safe-area-inset-bottom));
       pointer-events:none;
     }
-    .ftg-adcheck-overlay[hidden] { display:none !important; }
-    .ftg-adcheck-panel {
+    .ftg-system-notice-overlay[hidden] { display:none !important; }
+    .ftg-system-notice-panel {
       width:min(100%,560px); max-height:min(72vh,620px); overflow:auto;
       padding:clamp(18px,4vw,26px); border:1px solid rgba(167,139,250,.48);
       border-radius:16px; background:#171724; color:#fff;
       box-shadow:0 18px 55px rgba(0,0,0,.58); pointer-events:auto;
     }
-    .ftg-adcheck-panel h2 {
+    .ftg-system-notice-panel h2 {
       margin:0 0 9px; font:800 clamp(1.15rem,3vw,1.42rem)/1.25 "Plus Jakarta Sans",Inter,sans-serif;
     }
-    .ftg-adcheck-panel p,.ftg-adcheck-panel li { color:var(--muted); font-size:.88rem; }
-    .ftg-adcheck-panel p { margin:0 0 10px; }
-    .ftg-adcheck-panel ol { margin:10px 0 16px; padding-left:22px; }
-    .ftg-adcheck-panel li { margin:5px 0; }
-    .ftg-adcheck-actions { display:flex; flex-wrap:wrap; gap:10px; }
-    .ftg-adcheck-actions button {
+    .ftg-system-notice-panel p,.ftg-system-notice-panel li { color:var(--muted); font-size:.88rem; }
+    .ftg-system-notice-panel p { margin:0 0 10px; }
+    .ftg-system-notice-panel ol { margin:10px 0 16px; padding-left:22px; }
+    .ftg-system-notice-panel li { margin:5px 0; }
+    .ftg-system-notice-actions { display:flex; flex-wrap:wrap; gap:10px; }
+    .ftg-system-notice-actions button {
       flex:1 1 150px; min-height:44px; padding:10px 14px;
       border:1px solid var(--border); border-radius:10px;
       background:var(--card); color:#fff; font:700 .88rem Inter,sans-serif; cursor:pointer;
     }
-    .ftg-adcheck-actions button:first-child {
+    .ftg-system-notice-actions button:first-child {
       border-color:rgba(167,139,250,.5); background:var(--purple);
     }
-    .ftg-adcheck-actions button:disabled { opacity:.65; cursor:wait; }
-    .ftg-adcheck-status {
+    .ftg-system-notice-actions button:disabled { opacity:.65; cursor:wait; }
+    .ftg-system-notice-status {
       display:block; min-height:1.3em; margin-top:10px;
       color:var(--purple-light); font-size:.78rem;
     }
     @media (max-width:480px) {
-      .ftg-adcheck-overlay { padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
-      .ftg-adcheck-panel { padding:17px; border-radius:13px; }
-      .ftg-adcheck-actions { display:grid; grid-template-columns:1fr; }
+      .ftg-system-notice-overlay { padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
+      .ftg-system-notice-panel { padding:17px; border-radius:13px; }
+      .ftg-system-notice-actions { display:grid; grid-template-columns:1fr; }
     }
 
   </style>
@@ -798,11 +798,11 @@
   </main>
 
 
-  <div class="ftg-adcheck-overlay" id="ftg-adcheck-overlay" hidden>
-    <section class="ftg-adcheck-panel" id="ftg-adcheck-panel" role="region"
-      aria-labelledby="ftg-adcheck-title" aria-describedby="ftg-adcheck-detail">
-      <h2 id="ftg-adcheck-title">Possible ad filtering detected</h2>
-      <p id="ftg-adcheck-detail">
+  <div class="ftg-system-notice-overlay" id="ftg-system-notice-overlay" hidden>
+    <section class="ftg-system-notice-panel" id="ftg-system-notice-panel" role="region"
+      aria-labelledby="ftg-system-notice-title" aria-describedby="ftg-system-notice-detail">
+      <h2 id="ftg-system-notice-title">Possible ad filtering detected</h2>
+      <p id="ftg-system-notice-detail">
         Some ad resources may be filtered. FTG Box remains available.
       </p>
       <ol>
@@ -810,11 +810,11 @@
         <li>Check that your browser or network is not blocking third-party ad requests.</li>
         <li>Select Check Again. FTG Box will recheck the current state without reloading ad scripts.</li>
       </ol>
-      <div class="ftg-adcheck-actions">
-        <button type="button" id="ftg-adcheck-retry">Check Again</button>
-        <button type="button" id="ftg-adcheck-continue">Continue to FTG Box</button>
+      <div class="ftg-system-notice-actions">
+        <button type="button" id="ftg-system-notice-retry">Check Again</button>
+        <button type="button" id="ftg-system-notice-continue">Continue to FTG Box</button>
       </div>
-      <span class="ftg-adcheck-status" id="ftg-adcheck-status" role="status" aria-live="polite"></span>
+      <span class="ftg-system-notice-status" id="ftg-system-notice-status" role="status" aria-live="polite"></span>
     </section>
   </div>
 
@@ -958,13 +958,13 @@
       if (ANTI_ADBLOCK_MODE === "off") return;
 
       const diagnostics = window.__ftgAdDiagnostics;
-      const overlay = document.getElementById("ftg-adcheck-overlay");
-      const panel = document.getElementById("ftg-adcheck-panel");
-      const title = document.getElementById("ftg-adcheck-title");
-      const detail = document.getElementById("ftg-adcheck-detail");
-      const retryButton = document.getElementById("ftg-adcheck-retry");
-      const continueButton = document.getElementById("ftg-adcheck-continue");
-      const statusText = document.getElementById("ftg-adcheck-status");
+      const overlay = document.getElementById("ftg-system-notice-overlay");
+      const panel = document.getElementById("ftg-system-notice-panel");
+      const title = document.getElementById("ftg-system-notice-title");
+      const detail = document.getElementById("ftg-system-notice-detail");
+      const retryButton = document.getElementById("ftg-system-notice-retry");
+      const continueButton = document.getElementById("ftg-system-notice-continue");
+      const statusText = document.getElementById("ftg-system-notice-status");
       if (!diagnostics || !overlay || !panel || !title || !detail || !retryButton || !continueButton) {
         console.error("[FTG ad-check] Detector UI or passive script monitor is missing.");
         return;
