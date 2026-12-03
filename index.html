@@ -493,31 +493,44 @@
     }
 
 
-    /* Non-blocking ad-block notice: ad delivery failures never lock browsing or playback. */
+    /* Full-screen ad-filter alert restored; neutral selectors resist cosmetic hiding rules. */
     .ftg-support-panel {
-      position:fixed; z-index:100000; left:16px; right:16px;
-      bottom:calc(16px + env(safe-area-inset-bottom)); width:min(680px,calc(100% - 32px));
-      margin-inline:auto; padding:18px 20px; display:flex; flex-direction:column;
-      align-items:flex-start; gap:12px; border:1px solid rgba(167,139,250,.55);
-      border-radius:16px; background:rgba(18,18,28,.98); color:var(--text);
-      box-shadow:0 18px 48px rgba(0,0,0,.55); text-align:left;
+      position:fixed; inset:0; z-index:100000;
+      width:100%; min-height:100vh; min-height:100dvh;
+      margin:0; padding:24px;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      gap:20px; border:0; border-radius:0;
+      background:rgba(9,9,15,.985); color:var(--text);
+      text-align:center; overflow-y:auto; overscroll-behavior:contain;
     }
     .ftg-support-panel[hidden] { display:none !important; }
-    .ftg-support-panel p { margin:0; font-size:.94rem; line-height:1.6; }
-    .ftg-support-panel strong { display:block; margin-bottom:5px; font-size:1.05rem; }
+    .ftg-support-panel > div:first-child {
+      width:min(100%,560px); display:flex; flex-direction:column;
+      align-items:center; gap:12px;
+    }
+    .ftg-support-panel p {
+      width:min(100%,560px); margin:0; font-size:1rem; line-height:1.75;
+    }
+    .ftg-support-panel strong {
+      display:block; margin-bottom:10px; font-size:clamp(1.4rem,5vw,2rem);
+    }
     .ftg-support-button {
-      min-height:42px; padding:9px 16px; border:1px solid rgba(167,139,250,.6);
-      border-radius:10px; background:var(--purple); color:#fff; font-weight:800; cursor:pointer;
+      min-height:46px; padding:11px 20px;
+      border:1px solid rgba(167,139,250,.6); border-radius:10px;
+      background:var(--purple); color:#fff; font-weight:800; cursor:pointer;
     }
     .ftg-support-button:hover { background:#7c3aed; }
-    .ftg-support-actions { display:flex; flex-wrap:wrap; gap:8px; }
-    .ftg-support-status { display:block; margin-top:6px; color:var(--purple-light); font-size:.78rem; }
-    .ftg-support-actions .ftg-support-button { flex:0 0 auto; }
+    .ftg-support-actions {
+      width:min(100%,560px); display:flex; flex-wrap:wrap;
+      justify-content:center; gap:10px;
+    }
+    .ftg-support-status { display:block; margin-top:6px; color:var(--purple-light); font-size:.82rem; }
+    .ftg-support-actions .ftg-support-button { flex:1 1 190px; }
     .ftg-support-actions #ftg-support-check { background:var(--card); }
     @media (max-width:520px) {
-      .ftg-support-panel { left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); width:auto; }
-      .ftg-support-actions { width:100%; }
-      .ftg-support-actions .ftg-support-button { flex:1 1 120px; }
+      .ftg-support-panel { padding:20px 16px; gap:16px; }
+      .ftg-support-actions { display:grid; grid-template-columns:1fr; }
     }
 
   </style>
@@ -784,15 +797,15 @@
   </main>
 
 
-  <aside class="ftg-support-panel" id="ftg-support-panel" role="status" aria-live="polite" aria-labelledby="ftg-support-title" aria-describedby="ftg-support-description" hidden>
+  <aside class="ftg-support-panel" id="ftg-support-panel" role="alertdialog" aria-modal="true" aria-labelledby="ftg-support-title" aria-describedby="ftg-support-description" hidden>
     <div>
-      <p><strong id="ftg-support-title">Ad blocker detected</strong>
-        <span id="ftg-support-description">Please allow ads for FTG Box. The website and video player will remain accessible.</span>
+      <p><strong id="ftg-support-title">Please disable your Ad Blocker</strong>
+        <span id="ftg-support-description">FTG Box depends on advertising to support this website. We detected that ads may be blocked or unavailable. Please turn off your ad blocker for this website, then use the button below to reload and check again.</span>
       </p>
       <span id="ftg-support-status" class="ftg-support-status" aria-live="polite"></span>
     </div>
     <div class="ftg-support-actions">
-      <button class="ftg-support-button" id="ftg-support-check" type="button">Check Again</button>
+      <button class="ftg-support-button" id="ftg-support-check" type="button">I've turned it off — Reload &amp; Check Again</button>
       <button class="ftg-support-button" id="ftg-support-close" type="button">Continue</button>
     </div>
   </aside>
@@ -816,14 +829,17 @@
         return;
       }
       const show = (kind, message) => {
-        title.textContent = kind === "blocked" ? "Content filtering may be active" :
-          kind === "manual" ? "Notification test passed" : "Some advertising resources are unavailable";
+        title.textContent = kind === "blocked" ? "Please disable your Ad Blocker" :
+          kind === "manual" ? "Full-screen notification test passed" : "Advertising resources are unavailable";
         description.textContent = message;
         notice.dataset.state = kind;
         notice.hidden = false;
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        close.focus({ preventScroll: true });
       };
       if (params.get("ftgtest") === "1") {
-        show("manual", "The FTG Box notification can display correctly. This is a manual interface test, not a live content-filter result.");
+        show("manual", "The FTG Box full-screen notification is visible and its buttons are ready. This is a manual interface test, not a live content-filter result.");
         log("manual test displayed");
         return;
       }
@@ -964,6 +980,8 @@
             show("unavailable", "One or more expected advertising resources are missing. A content filter, provider outage, or network/DNS issue may be responsible. FTG Box remains accessible.");
           } else if (state === "clear" || state === "offline") {
             notice.hidden = true;
+            document.documentElement.style.overflow = "";
+            document.body.style.overflow = "";
           }
           return lastReport;
         } catch (error) {
@@ -978,14 +996,17 @@
         clearTimeout(scheduled);
         scheduled = setTimeout(() => check(reason), delay);
       }
-      retry.addEventListener("click", async () => {
+      retry.addEventListener("click", () => {
         retry.disabled = true;
-        if (status) status.textContent = "Checking ad-resource and cosmetic-filter signals…";
-        await check("manual_retry");
-        if (status) status.textContent = lastReport ? "Check complete: " + lastReport.state : "Could not complete this check.";
-        retry.disabled = false;
+        retry.textContent = "Reloading and checking…";
+        location.reload();
       });
-      close.addEventListener("click", () => { dismissed = true; notice.hidden = true; });
+      close.addEventListener("click", () => {
+        dismissed = true;
+        notice.hidden = true;
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+      });
 
       // Rerun as soon as an actual provider script reports load/error.
       signals.onChange = (url, state) => {
