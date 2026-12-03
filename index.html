@@ -492,20 +492,79 @@
       .pwa-update { left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); width:auto; }
     }
 
-</style>
+
+    /* Non-blocking Anti-AdBlock UI. Warning mode never blocks access to site content. */
+    .ftg-adblock-overlay {
+      position:fixed; inset:0; z-index:1200; display:grid; place-items:center;
+      padding:20px; background:rgba(4,4,10,.82); backdrop-filter:blur(8px);
+      -webkit-backdrop-filter:blur(8px);
+    }
+    .ftg-adblock-overlay[hidden] { display:none !important; }
+    .ftg-adblock-overlay.warning-mode {
+      align-items:end; padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+      background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none;
+      pointer-events:none;
+    }
+    .ftg-adblock-panel {
+      width:min(100%,560px); max-height:min(88vh,760px); overflow:auto;
+      padding:clamp(20px,4vw,30px); border:1px solid rgba(167,139,250,.48);
+      border-radius:18px; background:#171724; color:#fff;
+      box-shadow:0 20px 65px rgba(0,0,0,.58);
+    }
+    .warning-mode .ftg-adblock-panel { pointer-events:auto; }
+    .ftg-adblock-panel h2 {
+      margin:0 0 9px; font:800 clamp(1.2rem,3vw,1.5rem)/1.25 "Plus Jakarta Sans",Inter,sans-serif;
+    }
+    .ftg-adblock-panel p,.ftg-adblock-panel li { color:var(--muted); font-size:.9rem; }
+    .ftg-adblock-panel p { margin:0 0 12px; }
+    .ftg-adblock-panel ol { margin:10px 0 18px; padding-left:22px; }
+    .ftg-adblock-panel li { margin:5px 0; }
+    .ftg-adblock-actions { display:flex; flex-wrap:wrap; gap:10px; }
+    .ftg-adblock-actions button {
+      flex:1 1 150px; min-height:44px; padding:10px 14px;
+      border:1px solid var(--border); border-radius:10px;
+      background:var(--card); color:#fff; font:700 .88rem Inter,sans-serif; cursor:pointer;
+    }
+    .ftg-adblock-actions button:first-child {
+      border-color:rgba(167,139,250,.5); background:var(--purple);
+    }
+    .ftg-adblock-actions button:disabled { opacity:.65; cursor:wait; }
+    .ftg-adblock-status { display:block; min-height:1.3em; margin-top:10px; color:var(--purple-light); font-size:.78rem; }
+    @media (max-width:480px) {
+      .ftg-adblock-overlay.warning-mode { padding:10px 10px calc(10px + env(safe-area-inset-bottom)); }
+      .ftg-adblock-panel { padding:18px; border-radius:14px; }
+      .ftg-adblock-actions { display:grid; grid-template-columns:1fr; }
+    }
+
+  </style>
   <script>
-    // Capture failures from FTG Box's real ad-provider scripts before they load.
+    // Observe the existing Adsterra script tags only. This code never changes, reloads,
+    // replaces, or initializes an advertising script.
     (function () {
-      const failed = [];
-      window.__ftgAdBlockSignals = { failedScripts: failed };
-      document.addEventListener('error', function (event) {
-        const target = event.target;
-        if (!target || target.tagName !== 'SCRIPT' || !target.src) return;
+      const trackedHosts = new Set(["aarems.org", "bancadeltempoidea.org"]);
+      const scripts = Object.create(null);
+
+      function recordAdScriptEvent(event, status) {
+        const script = event.target;
+        if (!script || script.tagName !== "SCRIPT" || !script.src) return;
+
         try {
-          const host = new URL(target.src, location.href).hostname.toLowerCase();
-          if ((host === 'bancadeltempoidea.org' || host === 'aarems.org') && !failed.includes(target.src)) failed.push(target.src);
-        } catch (_) {}
-      }, true);
+          const url = new URL(script.src, location.href);
+          if (!trackedHosts.has(url.hostname.toLowerCase())) return;
+          scripts[url.href] = {
+            url: url.href,
+            status: status,
+            timestamp: Date.now()
+          };
+        } catch (_) {
+          // Diagnostics must never interfere with the page or the ad provider.
+        }
+      }
+
+      document.addEventListener("load", event => recordAdScriptEvent(event, "loaded"), true);
+      document.addEventListener("error", event => recordAdScriptEvent(event, "failed"), true);
+
+      window.__ftgAdDiagnostics = { scripts: scripts };
     })();
   </script>
 
@@ -746,6 +805,24 @@
   </main>
 
 
+  <div class="ftg-adblock-overlay" id="ftg-adblock-overlay" hidden>
+    <section class="ftg-adblock-panel" id="ftg-adblock-panel" role="region"
+      aria-labelledby="ftg-adblock-title" aria-describedby="ftg-adblock-detail" tabindex="-1">
+      <h2 id="ftg-adblock-title">Possible ad filtering detected</h2>
+      <p id="ftg-adblock-detail">Some browser settings may be limiting advertisements. FTG Box remains available.</p>
+      <ol>
+        <li>Open your browser’s ad-blocking or privacy controls for this website.</li>
+        <li>Allow advertisements for FTG Box, or add this site to the relevant allowlist.</li>
+        <li>Return here and select Check Again. You do not need to reload the ads.</li>
+      </ol>
+      <div class="ftg-adblock-actions">
+        <button type="button" id="ftg-adblock-retry">Check Again</button>
+        <button type="button" id="ftg-adblock-continue">Continue to FTG Box</button>
+      </div>
+      <span class="ftg-adblock-status" id="ftg-adblock-status" role="status" aria-live="polite"></span>
+    </section>
+  </div>
+
   <aside class="pwa-update" id="ftg-update-banner" role="status" aria-live="polite" hidden>
     <p><strong>FTG Box update available</strong><br>Refresh to use the latest version.</p>
     <button type="button" id="ftg-update-button">Update</button>
@@ -788,37 +865,48 @@
       youtubeVideoId: "rTcprWQhJEY"
     };
 
-    // Accept either a YouTube video ID or a standard YouTube URL.
+    // Accept a validated YouTube video ID or supported YouTube URL.
     function getYouTubeVideoId(value) {
       const input = String(value || "").trim();
       if (!input || input === "YOUR_YOUTUBE_VIDEO_ID") return "";
 
-      // A plain YouTube video ID is 11 characters.
-      if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+      const validId = /^[A-Za-z0-9_-]{11}$/;
+      if (validId.test(input)) return input;
 
       try {
         const url = new URL(input);
-        const host = url.hostname.replace(/^www\\./, "").toLowerCase();
+        if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return "";
+
+        // Normalize only a real "www." prefix (the previous expression was over-escaped).
+        const host = url.hostname.toLowerCase().replace(/^www\./, "");
         let id = "";
 
         if (host === "youtu.be") {
-          id = url.pathname.split("/").filter(Boolean)[0] || "";
-        } else if (
-          host === "youtube.com" ||
-          host === "m.youtube.com" ||
-          host === "youtube-nocookie.com" ||
-          host === "www.youtube-nocookie.com"
-        ) {
+          const parts = url.pathname.split("/").filter(Boolean);
+          if (parts.length !== 1) return "";
+          id = parts[0];
+        } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
           if (url.pathname === "/watch") {
             id = url.searchParams.get("v") || "";
           } else {
             const parts = url.pathname.split("/").filter(Boolean);
-            if (["embed", "shorts", "live"].includes(parts[0])) id = parts[1] || "";
+            if (["embed", "shorts", "live"].includes(parts[0]) && parts.length === 2) {
+              id = parts[1];
+            }
+          }
+        } else if (host === "m.youtube.com") {
+          if (url.pathname === "/watch") {
+            id = url.searchParams.get("v") || "";
+          } else {
+            const parts = url.pathname.split("/").filter(Boolean);
+            if (["embed", "shorts", "live"].includes(parts[0]) && parts.length === 2) {
+              id = parts[1];
+            }
           }
         }
 
-        return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
-      } catch {
+        return validId.test(id) ? id : "";
+      } catch (_) {
         return "";
       }
     }
@@ -876,20 +964,224 @@
     })();
 
 
-    // Ad loading failures are diagnostic only; never block browsing or video playback.
-    (function () {
-      const params = new URLSearchParams(location.search);
-      if (params.get('adblockdebug') !== '1') return;
-      const failed = window.__ftgAdBlockSignals?.failedScripts || [];
-      addEventListener('load', () => {
-        setTimeout(() => console.info('[FTG ad-check] Non-blocking diagnostics:', {
-          failedAdScripts: Array.from(new Set(failed)),
-          note: 'Ad script failures are recorded for debugging only. Site access is not restricted.'
-        }), 1500);
-      }, { once: true });
+    // Anti-AdBlock detection is read-only: it observes existing ad tags and DOM state.
+    // Manual and automatic checks never reload or reinitialize an Adsterra placement.
+    const ANTI_ADBLOCK_MODE = "warning"; // "off", "warning", or "soft_gate"
+
+    (function setupFTGAntiAdblock() {
+      const supportedModes = ["off", "warning", "soft_gate"];
+      const mode = supportedModes.includes(ANTI_ADBLOCK_MODE) ? ANTI_ADBLOCK_MODE : "warning";
+      if (mode === "off") return;
+
+      const diagnostics = window.__ftgAdDiagnostics;
+      const overlay = document.getElementById("ftg-adblock-overlay");
+      const panel = document.getElementById("ftg-adblock-panel");
+      const title = document.getElementById("ftg-adblock-title");
+      const detail = document.getElementById("ftg-adblock-detail");
+      const retryButton = document.getElementById("ftg-adblock-retry");
+      const continueButton = document.getElementById("ftg-adblock-continue");
+      const statusText = document.getElementById("ftg-adblock-status");
+      if (!diagnostics || !overlay || !panel || !retryButton || !continueButton) return;
+
+      const adHosts = new Set(["aarems.org", "bancadeltempoidea.org"]);
+      const startedAt = Date.now();
+      const finalDelay = 16000;
+      let dismissed = false;
+      let previousFocus = null;
+      let lastState = "delayed";
+
+      function getAdScripts() {
+        return Array.from(document.querySelectorAll("script[src]")).filter(script => {
+          try {
+            return adHosts.has(new URL(script.src, location.href).hostname.toLowerCase());
+          } catch (_) {
+            return false;
+          }
+        });
+      }
+
+      function getContainerSignal() {
+        const container = document.getElementById("container-b55783ba6f1ef2ad5e8905709d839e10");
+        if (!container || !container.isConnected) return true;
+        const candidates = [container, container.closest(".ad-area")].filter(Boolean);
+        return candidates.some(element => {
+          const style = getComputedStyle(element);
+          return style.display === "none" || style.visibility === "hidden" ||
+            style.visibility === "collapse" || Number(style.opacity) === 0;
+        });
+      }
+
+      async function runCosmeticFilterProbe() {
+        const probe = document.createElement("div");
+        probe.id = "ad-banner";
+        probe.className = "adsbox ad-unit ad-placement";
+        probe.setAttribute("aria-hidden", "true");
+        probe.style.position = "fixed";
+        probe.style.left = "-10000px";
+        probe.style.top = "0";
+        probe.style.width = "10px";
+        probe.style.height = "10px";
+        probe.style.pointerEvents = "none";
+        document.body.appendChild(probe);
+
+        try {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const style = getComputedStyle(probe);
+          return !probe.isConnected || probe.offsetWidth === 0 || probe.offsetHeight === 0 ||
+            style.display === "none" || style.visibility === "hidden" ||
+            style.visibility === "collapse" || Number(style.opacity) === 0;
+        } finally {
+          probe.remove();
+        }
+      }
+
+      function renderWarning(state) {
+        if (dismissed) return;
+        if (state !== "possible_block" && state !== "blocked") {
+          overlay.hidden = true;
+          overlay.classList.remove("warning-mode");
+          return;
+        }
+
+        const isStrongSignal = state === "blocked";
+        title.textContent = isStrongSignal
+          ? "Several signals suggest ads may be blocked"
+          : "Possible ad filtering detected";
+        detail.textContent = isStrongSignal
+          ? "Multiple independent browser signals indicate that ad elements may be blocked. This check is not perfectly accurate; FTG Box content remains available."
+          : "A browser filter may be hiding an ad-related element. This is not enough to confirm AdBlock, and FTG Box remains available.";
+
+        const useGate = mode === "soft_gate" && isStrongSignal;
+        overlay.classList.toggle("warning-mode", !useGate);
+        panel.setAttribute("role", useGate ? "dialog" : "region");
+        if (useGate) {
+          panel.setAttribute("aria-modal", "true");
+          if (overlay.hidden) previousFocus = document.activeElement;
+        } else {
+          panel.removeAttribute("aria-modal");
+        }
+        overlay.hidden = false;
+
+        if (useGate) {
+          requestAnimationFrame(() => retryButton.focus());
+        }
+      }
+
+      function dismissWarning() {
+        dismissed = true;
+        overlay.hidden = true;
+        overlay.classList.remove("warning-mode");
+        panel.removeAttribute("aria-modal");
+        if (previousFocus && typeof previousFocus.focus === "function") {
+          previousFocus.focus();
+        }
+      }
+
+      async function checkAds() {
+        const scriptElements = getAdScripts();
+        const statuses = scriptElements.map(script => {
+          const url = new URL(script.src, location.href).href;
+          const record = diagnostics.scripts[url];
+          return record ? record.status : "pending";
+        });
+        const loadedCount = statuses.filter(status => status === "loaded").length;
+        const failedCount = statuses.filter(status => status === "failed").length;
+        const pendingCount = statuses.filter(status => status === "pending").length;
+        const offline = navigator.onLine === false;
+
+        let cosmeticSignal = false;
+        let containerSignal = false;
+        try {
+          cosmeticSignal = await runCosmeticFilterProbe();
+          containerSignal = getContainerSignal();
+        } catch (error) {
+          console.debug("[FTG ad-check] A diagnostic probe could not run:", error);
+        }
+
+        // A script error alone is never classified as AdBlock: provider and network failures
+        // are common and cannot be distinguished from a blocked request by that signal alone.
+        const independentSignals = Number(cosmeticSignal) + Number(containerSignal) + Number(failedCount > 0);
+        const strongBlockSignal = !offline && (
+          (cosmeticSignal && (containerSignal || failedCount > 0)) ||
+          (containerSignal && failedCount > 0)
+        );
+
+        let state;
+        if (strongBlockSignal) {
+          state = "blocked";
+        } else if (cosmeticSignal || containerSignal) {
+          state = "possible_block";
+        } else if (loadedCount > 0) {
+          state = "normal";
+        } else if (!offline && pendingCount > 0 && Date.now() - startedAt < finalDelay) {
+          state = "delayed";
+        } else {
+          state = "provider_unavailable";
+        }
+
+        lastState = state;
+        window.__ftgAdDiagnostics.result = {
+          state: state,
+          loadedScripts: loadedCount,
+          failedScripts: failedCount,
+          pendingScripts: pendingCount,
+          cosmeticFilterSignal: cosmeticSignal,
+          adContainerSignal: containerSignal,
+          supportingSignals: independentSignals,
+          checkedAt: new Date().toISOString()
+        };
+
+        renderWarning(state);
+        return window.__ftgAdDiagnostics.result;
+      }
+
+      retryButton.addEventListener("click", async () => {
+        retryButton.disabled = true;
+        statusText.textContent = "Checking browser signals…";
+        try {
+          const result = await checkAds();
+          statusText.textContent = result.state === "normal"
+            ? "Ad scripts are responding. No blocking warning is currently indicated."
+            : result.state === "provider_unavailable"
+              ? "The ad provider or network is not responding. This is not classified as confirmed AdBlock."
+              : result.state === "delayed"
+                ? "Ad loading is still pending. You can continue browsing."
+                : "The check has finished. Review the message above or continue to FTG Box.";
+        } finally {
+          retryButton.disabled = false;
+        }
+      });
+
+      continueButton.addEventListener("click", dismissWarning);
+
+      panel.addEventListener("keydown", event => {
+        if (event.key === "Escape" && panel.getAttribute("aria-modal") === "true") {
+          event.preventDefault();
+          dismissWarning();
+          return;
+        }
+        if (event.key !== "Tab" || panel.getAttribute("aria-modal") !== "true") return;
+
+        const focusable = Array.from(panel.querySelectorAll("button:not([disabled]),a[href],input,textarea,select,[tabindex]:not([tabindex='-1'])"));
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+
+      // A finite retry schedule; no ad script is re-requested by these checks.
+      [1200, 6000, finalDelay].forEach(delay => {
+        window.setTimeout(() => { checkAds(); }, delay);
+      });
+      window.addEventListener("online", () => { checkAds(); });
+      checkAds();
     })();
-
-
 
     // Single-page navigation.
     const nav = document.getElementById("primary-nav");
