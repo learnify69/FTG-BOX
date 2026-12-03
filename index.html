@@ -989,6 +989,7 @@
       let dismissed = false;
       let previousFocus = null;
       let lastState = "delayed";
+      let checkInProgress = false;
 
       function getAdScripts() {
         return Array.from(document.querySelectorAll("script[src]")).filter(script => {
@@ -1056,9 +1057,11 @@
         panel.setAttribute("role", useGate ? "dialog" : "region");
         if (useGate) {
           panel.setAttribute("aria-modal", "true");
+          panel.removeAttribute("aria-live");
           if (overlay.hidden) previousFocus = document.activeElement;
         } else {
           panel.removeAttribute("aria-modal");
+          panel.setAttribute("aria-live", "polite");
         }
         overlay.hidden = false;
 
@@ -1078,6 +1081,9 @@
       }
 
       async function checkAds() {
+        if (checkInProgress) return window.__ftgAdDiagnostics.result || { state: "delayed" };
+        checkInProgress = true;
+        try {
         const scriptElements = getAdScripts();
         const statuses = scriptElements.map(script => {
           const url = new URL(script.src, location.href).href;
@@ -1133,6 +1139,9 @@
 
         renderWarning(state);
         return window.__ftgAdDiagnostics.result;
+        } finally {
+          checkInProgress = false;
+        }
       }
 
       retryButton.addEventListener("click", async () => {
