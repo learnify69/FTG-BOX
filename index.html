@@ -1051,13 +1051,18 @@
       let checkTimer = null;
       let lastState = "pending";
 
-      function hiddenByFilter(element) {
+      function hiddenByStyle(element) {
         if (!element || !element.isConnected) return true;
         const style = getComputedStyle(element);
-        const rect = element.getBoundingClientRect();
         return element.hidden || style.display === "none" ||
           style.visibility === "hidden" || style.visibility === "collapse" ||
-          Number(style.opacity) === 0 || rect.width < 2 || rect.height < 2;
+          Number(style.opacity) === 0;
+      }
+
+      function hiddenByFilter(element) {
+        if (hiddenByStyle(element)) return true;
+        const rect = element.getBoundingClientRect();
+        return rect.width < 2 || rect.height < 2;
       }
 
       async function cosmeticProbe() {
@@ -1097,7 +1102,7 @@
           const nativeContainer = document.getElementById("container-b55783ba6f1ef2ad5e8905709d839e10");
           const nativeArea = nativeContainer && nativeContainer.closest(".ad-area");
           const nativeHidden = Boolean(nativeContainer && (
-            hiddenByFilter(nativeContainer) || (nativeArea && hiddenByFilter(nativeArea))
+            hiddenByStyle(nativeContainer) || (nativeArea && hiddenByStyle(nativeArea))
           ));
           const elapsed = Date.now() - signals.startedAt;
           const missing = elapsed >= 10000 ? expected.filter(url => !existing.has(url)).length : 0;
