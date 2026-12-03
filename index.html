@@ -1035,13 +1035,18 @@
         return found;
       }
 
-      function hiddenByFilter(element) {
+      function hiddenByStyle(element) {
         if (!element || !element.isConnected) return true;
         const style = getComputedStyle(element);
-        const rect = element.getBoundingClientRect();
         return element.hidden || style.display === "none" ||
           style.visibility === "hidden" || style.visibility === "collapse" ||
-          Number(style.opacity) === 0 || rect.width < 2 || rect.height < 2 ||
+          Number(style.opacity) === 0;
+      }
+
+      function hiddenByFilter(element) {
+        if (hiddenByStyle(element)) return true;
+        const rect = element.getBoundingClientRect();
+        return rect.width < 2 || rect.height < 2 ||
           element.offsetWidth < 2 || element.offsetHeight < 2;
       }
 
@@ -1097,8 +1102,8 @@
           const probeSignal = await cosmeticProbe();
           const nativeContainer = document.getElementById("container-b55783ba6f1ef2ad5e8905709d839e10");
           const nativeArea = nativeContainer && nativeContainer.closest(".ad-area");
-          const nativeSignal = Boolean(nativeContainer && (hiddenByFilter(nativeContainer) ||
-            (nativeArea && hiddenByFilter(nativeArea))));
+          const nativeSignal = Boolean(nativeContainer && (hiddenByStyle(nativeContainer) ||
+            (nativeArea && hiddenByStyle(nativeArea))));
           const unavailable = failed + missing;
           const strongBlock = probeSignal && (nativeSignal || failed > 0);
           const multiRequestFailure = failed >= 2;
