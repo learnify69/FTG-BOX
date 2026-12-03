@@ -513,7 +513,26 @@
 
   </style>
   <!-- Adsterra Popunder: provider-required placement before </head> -->
-  <script data-cfasync="false" src="https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c"></script>
+    <!-- Observe blocked provider script requests for Anti-AdBlock diagnostics only. -->
+  <script>
+    (function () {
+      const failedScripts = [];
+      window.__ftgAdBlockSignals = { failedScripts };
+      document.addEventListener('error', function (event) {
+        const target = event.target;
+        if (!target || target.tagName !== 'SCRIPT' || !target.src) return;
+        try {
+          const host = new URL(target.src, location.href).hostname.toLowerCase();
+          if ((host === 'aarems.org' || host === 'bancadeltempoidea.org') &&
+              !failedScripts.includes(target.src)) {
+            failedScripts.push(target.src);
+          }
+        } catch (_) {}
+      }, true);
+    })();
+  </script>
+
+<script data-cfasync="false" src="https://aarems.org/1/4c8e5088521b2de4c7f7ff751a1bce0c"></script>
 
   <link rel="manifest" href="/FTG-BOX/manifest.json">
   <link rel="icon" href="/FTG-BOX/icons/icon-192.svg" type="image/svg+xml">
@@ -887,9 +906,8 @@
 
 
 
-    // Conservative, cosmetic-only ad-block detection.
-    // Adsterra network/script failures are deliberately NOT treated as proof of an ad blocker:
-    // provider outages, slow networks, DNS filtering, or browser privacy settings can cause them.
+    // FTG Anti-AdBlock: combine real provider-script failures with cosmetic-filter probes.
+    // This is a non-blocking notice; it never prevents browsing or video playback.
     (function setupAdBlockNotice() {
       const notice = document.getElementById('adblock-notice');
       const dismiss = document.getElementById('adblock-dismiss');
@@ -897,15 +915,23 @@
 
       const params = new URLSearchParams(location.search);
       const debug = params.get('adblockdebug') === '1';
+      const signals = window.__ftgAdBlockSignals || { failedScripts: [] };
+      const failed = signals.failedScripts || [];
       const log = data => { if (debug) console.info('[FTG ad-check]', data); };
-      let dismissed = false;
       let shown = false;
+      let dismissed = false;
+
+      const baitClasses = [
+        'adsbox', 'ad-placement', 'ad-banner', 'ad-unit', 'ad-container',
+        'ad-wrapper', 'adsbygoogle', 'doubleclick', 'ad-slot',
+        'advertisement', 'text-ad', 'sponsor-ad', 'pub_300x250'
+      ];
 
       function makeProbe(className) {
         const el = document.createElement('div');
         el.className = className;
         el.setAttribute('aria-hidden', 'true');
-        el.style.cssText = 'position:absolute!important;left:-10000px!important;top:0!important;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:none!important';
+        el.style.cssText = 'position:fixed!important;left:-10000px!important;top:0!important;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:none!important';
         document.body.appendChild(el);
         return el;
       }
@@ -920,7 +946,7 @@
       }
 
       function showNotice(reason, details) {
-        if (dismissed || shown) return;
+        if (shown || dismissed) return;
         shown = true;
         notice.dataset.detection = reason;
         notice.hidden = false;
@@ -929,21 +955,43 @@
 
       function check() {
         if (shown || dismissed || !document.body) return;
-        const classes = ['adsbox', 'ad-placement', 'ad-banner', 'ad-unit'];
-        const probes = classes.map(makeProbe);
+        const probes = baitClasses.map(makeProbe);
         requestAnimationFrame(() => requestAnimationFrame(() => {
-          const blockedClasses = probes.filter(isHidden).length;
+          const blockedBaits = probes.filter(isHidden).length;
           probes.forEach(el => el.remove());
-          // Require multiple independent cosmetic-filter matches to reduce false positives.
-          const blocked = blockedClasses >= 2;
-          log({ blockedClasses, totalProbes: classes.length, blocked });
-          if (blocked) showNotice('cosmetic-filter', { blockedClasses });
+
+          const failedUrls = Array.from(new Set(failed));
+          // Avoid false alarms from a single temporary Adsterra/network failure.
+          // Strong evidence: multiple provider scripts fail, multiple bait selectors
+          // are hidden, or one of each signal independently confirms blocking.
+          const networkSignal = failedUrls.length >= 2;
+          const cosmeticSignal = blockedBaits >= 2;
+          const corroboratedSignal = failedUrls.length >= 1 && blockedBaits >= 1;
+          const detected = networkSignal || cosmeticSignal || corroboratedSignal;
+
+          log({
+            blockedBaits,
+            totalBaits: baitClasses.length,
+            failedProviderScripts: failedUrls,
+            networkSignal,
+            cosmeticSignal,
+            corroboratedSignal,
+            detected
+          });
+
+          if (detected) {
+            const reason = networkSignal && cosmeticSignal ? 'network-and-cosmetic' :
+              networkSignal ? 'provider-script-blocked' :
+              corroboratedSignal ? 'combined-provider-and-cosmetic' : 'cosmetic-filter';
+            showNotice(reason, { blockedBaits, failedProviderScripts: failedUrls });
+          }
         }));
       }
 
       dismiss.addEventListener('click', () => {
         dismissed = true;
         notice.hidden = true;
+        log({ action: 'notice-dismissed' });
       });
 
       if (params.get('adblocktest') === '1') {
@@ -951,8 +999,8 @@
         return;
       }
 
-      if (document.readyState === 'complete') setTimeout(check, 1200);
-      else addEventListener('load', () => setTimeout(check, 1200), { once: true });
+      if (document.readyState === 'complete') setTimeout(check, 1400);
+      else addEventListener('load', () => setTimeout(check, 1400), { once: true });
       addEventListener('pageshow', check);
     })();
 
