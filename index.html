@@ -1038,10 +1038,14 @@
           const placementUnconfirmed = elapsed >= 15000 &&
             Boolean(adArea && adAreaElements === 0 && nativeChildren === 0);
 
-          // Keep the stricter single-signal threshold, but preserve the evidence for this page load.
-          const networkSignal = failedUrls.length >= 1;
+          // A single failed ad script is not proof of an active blocker: provider/DNS hiccups
+          // can affect one placement. Require a second independent signal for network failures.
+          // Cosmetic filtering or a hidden native ad container remains a direct blocking signal.
+          const networkSignal = failedUrls.length >= 2;
           const cosmeticSignal = baits.blockedCount >= 1;
-          const blockedNow = networkSignal || cosmeticSignal || nativeHidden || missing.length >= 1;
+          const missingSignal = missing.length >= 2;
+          const mixedSignal = failedUrls.length >= 1 && missing.length >= 1;
+          const blockedNow = networkSignal || cosmeticSignal || nativeHidden || missingSignal || mixedSignal;
 
           const report = {
             reason,
@@ -1049,6 +1053,10 @@
             failedAdScripts: failedUrls,
             loadedAdScripts: loadedUrls,
             missingScripts: missing,
+            networkSignal,
+            cosmeticSignal,
+            missingSignal,
+            mixedSignal,
             blockedBaits: baits.blockedCount,
             totalBaits: baits.total,
             blockedSelectors: baits.selectors,
