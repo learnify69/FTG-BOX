@@ -1038,17 +1038,22 @@
           const placementUnconfirmed = elapsed >= 15000 &&
             Boolean(adArea && adAreaElements === 0 && nativeChildren === 0);
 
-          // A single failed ad script is not proof of an active blocker: provider/DNS hiccups
-          // can affect one placement. Require a second independent signal for network failures.
-          // Cosmetic filtering or a hidden native ad container remains a direct blocking signal.
+          // During a user-requested recovery reload, external ad endpoints may still fail
+          // because of provider/DNS issues. Use page-level filter evidence for the unlock decision.
+          // A single cosmetic match can be incidental; require multiple matching baits in recovery.
+          const recoveryMode = params.get("ftg-recheck") === "1";
           const networkSignal = failedUrls.length >= 2;
-          const cosmeticSignal = baits.blockedCount >= 1;
+          const cosmeticSignal = baits.blockedCount >= (recoveryMode ? 2 : 1);
           const missingSignal = missing.length >= 2;
           const mixedSignal = failedUrls.length >= 1 && missing.length >= 1;
-          const blockedNow = networkSignal || cosmeticSignal || nativeHidden || missingSignal || mixedSignal;
+          const normalBlockedNow = networkSignal || cosmeticSignal || nativeHidden || missingSignal || mixedSignal;
+          const blockedNow = recoveryMode
+            ? (cosmeticSignal || nativeHidden)
+            : normalBlockedNow;
 
           const report = {
             reason,
+            recoveryMode,
             state: blockedNow ? "blocked" : (navigator.onLine === false ? "offline" : "clear"),
             failedAdScripts: failedUrls,
             loadedAdScripts: loadedUrls,
@@ -1057,6 +1062,8 @@
             cosmeticSignal,
             missingSignal,
             mixedSignal,
+            normalBlockedNow,
+            blockedNow,
             blockedBaits: baits.blockedCount,
             totalBaits: baits.total,
             blockedSelectors: baits.selectors,
@@ -1070,6 +1077,11 @@
           window.__ftgAdDetectionV4 = report;
           log(report);
           checksRun++;
+          if (gateActive && recoveryMode) {
+            status.textContent = "Recovery scan " + Math.min(cleanPasses + 1, 2) +
+              "/2 · filtered elements: " + baits.blockedCount +
+              " · failed ad scripts: " + failedUrls.length;
+          }
 
           if (blockedNow) {
             gateActive = true;
