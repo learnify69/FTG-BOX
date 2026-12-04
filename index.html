@@ -537,7 +537,30 @@
       .ftg-support-actions { display:grid; grid-template-columns:1fr; }
     }
 
+
+    /* During a manual recheck, hide the page before the body-level detector runs. */
+    html.ftg-gate-locked body > :not(#ftg-support-panel):not(script) {
+      visibility:hidden !important;
+      pointer-events:none !important;
+    }
+    html.ftg-gate-locked #ftg-support-panel,
+    html.ftg-gate-locked #ftg-support-panel[hidden] {
+      display:flex !important;
+      visibility:visible !important;
+      pointer-events:auto !important;
+    }
+
   </style>
+  <script>
+    // Early recheck gate bootstrap: prevent a brief content flash after the retry reload.
+    (function () {
+      try {
+        if (new URLSearchParams(location.search).get("ftg-recheck") === "1") {
+          document.documentElement.classList.add("ftg-gate-locked");
+        }
+      } catch (_) {}
+    })();
+  </script>
   <!-- Adsterra Popunder: provider-required placement before </head> -->
     <!-- Minimal passive signal collector for FTG Box ad placements. -->
   <script>
