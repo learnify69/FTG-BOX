@@ -927,7 +927,8 @@
           kind === "offline" ? "Internet connection required" :
           "Please disable your Ad Blocker";
         description.textContent = message;
-        status.textContent = detail || "";
+        // Keep diagnostic counters in the developer console only; do not show them in the notice.
+        status.textContent = "";
         notice.dataset.state = kind;
         notice.hidden = false;
         setLocked(true);
@@ -1071,8 +1072,14 @@
           const missingSignal = missing.length >= 2;
           const mixedSignal = failedUrls.length >= 1 && missing.length >= 1;
           const normalBlockedNow = networkSignal || cosmeticSignal || nativeHidden || missingSignal || mixedSignal;
+          // Recovery must not be held hostage by generic cosmetic bait selectors or an
+          // ad container's computed style: these can remain hidden from stale filter rules.
+          // In recovery, require direct evidence that the configured provider scripts are
+          // missing/blocked; an empty or hidden ad impression alone is not enough.
+          const recoveryNetworkSignal = failedUrls.length >= 2 || missing.length >= 2 ||
+            (failedUrls.length >= 1 && missing.length >= 1);
           const blockedNow = recoveryMode
-            ? (cosmeticSignal || nativeHidden)
+            ? recoveryNetworkSignal
             : normalBlockedNow;
 
           const report = {
@@ -1163,18 +1170,13 @@
         retry.textContent = "Reloading and checking…";
         setLocked(true);
 
-        // Keep the gate state in this tab, but return the address bar to the clean site URL.
-        let storageSaved = false;
-        try {
-          sessionStorage.setItem(recoveryStorageKey, "1");
-          storageSaved = true;
-        } catch (_) {}
-
+        // Use an explicit, fresh recovery URL so every click performs a real navigation.
+        // Preserve debug mode only when the visitor intentionally enabled it.
         const mainUrl = new URL("/FTG-BOX/", location.origin);
-        if (!storageSaved) {
-          // Fallback only when browser storage is unavailable.
-          mainUrl.searchParams.set("ftg-recheck", "1");
-        }
+        mainUrl.searchParams.set("ftg-recheck", "1");
+        if (debug) mainUrl.searchParams.set("ftgdebug", "1");
+        mainUrl.searchParams.set("ftg-run", String(Date.now()));
+        try { sessionStorage.setItem(recoveryStorageKey, "1"); } catch (_) {}
         location.replace(mainUrl.toString());
       });
 
