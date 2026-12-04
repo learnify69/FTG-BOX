@@ -539,7 +539,7 @@
 
 
     /* During a manual recheck, hide the page before the body-level detector runs. */
-    html.ftg-gate-locked body > :not(#ftg-support-panel):not(script) {
+    html.ftg-gate-locked body > :not(#ftg-support-panel):not(#ftg-ad-probe-root):not(script) {
       visibility:hidden !important;
       pointer-events:none !important;
     }
@@ -554,11 +554,12 @@
   <script>
     // Early recheck gate bootstrap: prevent a brief content flash after the retry reload.
     (function () {
+      const recoveryKey = "ftg-ad-gate-recovery";
+      let recovering = new URLSearchParams(location.search).get("ftg-recheck") === "1";
       try {
-        if (new URLSearchParams(location.search).get("ftg-recheck") === "1") {
-          document.documentElement.classList.add("ftg-gate-locked");
-        }
+        recovering = recovering || sessionStorage.getItem(recoveryKey) === "1";
       } catch (_) {}
+      if (recovering) document.documentElement.classList.add("ftg-gate-locked");
     })();
   </script>
   <!-- Adsterra Popunder: provider-required placement before </head> -->
@@ -842,6 +843,11 @@
       "use strict";
 
       const params = new URLSearchParams(location.search);
+      const recoveryStorageKey = "ftg-ad-gate-recovery";
+      let recoveryMode = params.get("ftg-recheck") === "1";
+      try {
+        recoveryMode = recoveryMode || sessionStorage.getItem(recoveryStorageKey) === "1";
+      } catch (_) {}
       const notice = document.getElementById("ftg-support-panel");
       const title = document.getElementById("ftg-support-title");
       const description = document.getElementById("ftg-support-description");
@@ -872,7 +878,7 @@
         "ad-unit-container", "advertisement"
       ];
 
-      let gateActive = params.get("ftg-recheck") === "1";
+      let gateActive = recoveryMode;
       let detected = false;
       let running = false;
       let checksRun = 0;
@@ -898,7 +904,7 @@
           body.style.overflow = "hidden";
 
           Array.from(body.children).forEach(element => {
-            if (element === notice || element.tagName === "SCRIPT") return;
+            if (element === notice || element.id === "ftg-ad-probe-root" || element.tagName === "SCRIPT") return;
             if (!originalInert.has(element)) originalInert.set(element, element.inert === true);
             element.inert = true;
           });
@@ -936,12 +942,27 @@
         notice.hidden = true;
         notice.removeAttribute("data-state");
         status.textContent = "";
+        try { sessionStorage.removeItem(recoveryStorageKey); } catch (_) {}
         setLocked(false);
 
         const cleanUrl = new URL(location.href);
         cleanUrl.searchParams.delete("ftg-recheck");
         history.replaceState(history.state, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
         log("gate-released-after-two-clean-checks");
+      }
+
+      function getProbeRoot() {
+        let root = document.getElementById("ftg-ad-probe-root");
+        if (!root) {
+          root = document.createElement("div");
+          root.id = "ftg-ad-probe-root";
+          root.setAttribute("aria-hidden", "true");
+          root.style.cssText =
+            "position:fixed;left:-10000px;top:0;width:1px;height:1px;" +
+            "overflow:visible;visibility:visible;pointer-events:none;";
+          document.body.appendChild(root);
+        }
+        return root;
       }
 
       function makeProbe(name) {
@@ -954,7 +975,7 @@
           "position:fixed;left:-10000px;top:0;width:12px;height:12px;" +
           "min-width:12px;min-height:12px;display:block;visibility:visible;" +
           "opacity:1;pointer-events:none;";
-        document.body.appendChild(element);
+        getProbeRoot().appendChild(element);
         return element;
       }
 
@@ -1025,11 +1046,15 @@
           const nativeHidden = Boolean(native && (
             native.hidden ||
             getComputedStyle(native).display === "none" ||
-            getComputedStyle(native).visibility === "hidden" ||
-            (adArea && (
-              getComputedStyle(adArea).display === "none" ||
-              getComputedStyle(adArea).visibility === "hidden"
-            ))
+            (recoveryMode
+              ? (native.style.visibility === "hidden" ||
+                 (adArea && (
+                   adArea.hidden ||
+                   getComputedStyle(adArea).display === "none" ||
+                   adArea.style.visibility === "hidden"
+                 )))
+              : (getComputedStyle(native).visibility === "hidden" ||
+                 (adArea && getComputedStyle(adArea).visibility === "hidden")))
           ));
           const elapsed = Date.now() - signals.startedAt;
           const missing = elapsed >= 9000 ? expected.filter(url => !tags.has(url)) : [];
@@ -1041,7 +1066,6 @@
           // During a user-requested recovery reload, external ad endpoints may still fail
           // because of provider/DNS issues. Use page-level filter evidence for the unlock decision.
           // A single cosmetic match can be incidental; require multiple matching baits in recovery.
-          const recoveryMode = params.get("ftg-recheck") === "1";
           const networkSignal = failedUrls.length >= 2;
           const cosmeticSignal = baits.blockedCount >= (recoveryMode ? 2 : 1);
           const missingSignal = missing.length >= 2;
@@ -1077,12 +1101,6 @@
           window.__ftgAdDetectionV4 = report;
           log(report);
           checksRun++;
-          if (gateActive && recoveryMode) {
-            status.textContent = "Recovery scan " + Math.min(cleanPasses + 1, 2) +
-              "/2 · filtered elements: " + baits.blockedCount +
-              " · failed ad scripts: " + failedUrls.length;
-          }
-
           if (blockedNow) {
             gateActive = true;
             cleanPasses = 0;
@@ -1092,10 +1110,6 @@
               recoveryMode
                 ? "FTG Box still detects cosmetic filtering or a hidden ad placement during recovery. Check that all content-blocking extensions are disabled for this website, then reload and check again."
                 : "FTG Box detected that one or more advertising scripts or ad-related page elements may be blocked. Please disable your content blocker for this website, then reload and check again. An ad-provider outage or network/DNS problem can also cause a detection.",
-              "Filtered elements: " + baits.blockedCount + "/" + baits.total +
-                " · hidden ad container: " + (nativeHidden ? "yes" : "no") +
-                " · failed ad scripts: " + failedUrls.length +
-                " · missing script tags: " + missing.length
             );
             return;
           }
@@ -1149,10 +1163,19 @@
         retry.textContent = "Reloading and checking…";
         setLocked(true);
 
-        const nextUrl = new URL(location.href);
-        nextUrl.searchParams.delete("ftgtest");
-        nextUrl.searchParams.set("ftg-recheck", "1");
-        location.replace(nextUrl.toString());
+        // Keep the gate state in this tab, but return the address bar to the clean site URL.
+        let storageSaved = false;
+        try {
+          sessionStorage.setItem(recoveryStorageKey, "1");
+          storageSaved = true;
+        } catch (_) {}
+
+        const mainUrl = new URL("/FTG-BOX/", location.origin);
+        if (!storageSaved) {
+          // Fallback only when browser storage is unavailable.
+          mainUrl.searchParams.set("ftg-recheck", "1");
+        }
+        location.replace(mainUrl.toString());
       });
 
       document.addEventListener("keydown", event => {
