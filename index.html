@@ -493,7 +493,11 @@
     }
 
 
-    /* Full-screen ad-filter alert restored; neutral selectors resist cosmetic hiding rules. */
+    /* Hardened full-page gate: background content stays inert until verification passes. */
+    html.ftg-gate-locked,
+    body.ftg-gate-locked { overflow:hidden !important; }
+    body.ftg-gate-locked { touch-action:none; }
+
     .ftg-support-panel {
       position:fixed; inset:0; z-index:100000;
       width:100%; min-height:100vh; min-height:100dvh;
@@ -501,7 +505,7 @@
       display:flex; flex-direction:column;
       align-items:center; justify-content:center;
       gap:20px; border:0; border-radius:0;
-      background:rgba(9,9,15,.985); color:var(--text);
+      background:rgba(9,9,15,.99); color:var(--text);
       text-align:center; overflow-y:auto; overscroll-behavior:contain;
     }
     .ftg-support-panel[hidden] { display:none !important; }
@@ -521,13 +525,13 @@
       background:var(--purple); color:#fff; font-weight:800; cursor:pointer;
     }
     .ftg-support-button:hover { background:#7c3aed; }
+    .ftg-support-button:disabled { opacity:.7; cursor:wait; }
     .ftg-support-actions {
       width:min(100%,560px); display:flex; flex-wrap:wrap;
       justify-content:center; gap:10px;
     }
+    .ftg-support-actions .ftg-support-button { width:100%; }
     .ftg-support-status { display:block; margin-top:6px; color:var(--purple-light); font-size:.82rem; }
-    .ftg-support-actions .ftg-support-button { flex:1 1 190px; }
-    .ftg-support-actions #ftg-support-check { background:var(--card); }
     @media (max-width:520px) {
       .ftg-support-panel { padding:20px 16px; gap:16px; }
       .ftg-support-actions { display:grid; grid-template-columns:1fr; }
@@ -800,47 +804,31 @@
   <aside class="ftg-support-panel" id="ftg-support-panel" role="alertdialog" aria-modal="true" aria-labelledby="ftg-support-title" aria-describedby="ftg-support-description" hidden>
     <div>
       <p><strong id="ftg-support-title">Please disable your Ad Blocker</strong>
-        <span id="ftg-support-description">FTG Box depends on advertising to support this website. We detected that ads may be blocked or unavailable. Please turn off your ad blocker for this website, then use the button below to reload and check again.</span>
+        <span id="ftg-support-description">FTG Box depends on advertising to support this website. If a content filter is blocking advertising resources, please disable it for this website and reload to check again.</span>
       </p>
       <span id="ftg-support-status" class="ftg-support-status" aria-live="polite"></span>
     </div>
     <div class="ftg-support-actions">
       <button class="ftg-support-button" id="ftg-support-check" type="button">I've turned it off — Reload &amp; Check Again</button>
-      <button class="ftg-support-button" id="ftg-support-close" type="button">Continue</button>
     </div>
   </aside>
   <script>
-    // FTG Box site-check v3 — isolated, non-blocking and testable.
+    // FTG Box hardened ad-filter gate.
+    // A reload creates a fresh provider-request record; the gate never clears evidence in-place.
     (function () {
       "use strict";
+
       const params = new URLSearchParams(location.search);
       const notice = document.getElementById("ftg-support-panel");
       const title = document.getElementById("ftg-support-title");
       const description = document.getElementById("ftg-support-description");
       const status = document.getElementById("ftg-support-status");
       const retry = document.getElementById("ftg-support-check");
-      const close = document.getElementById("ftg-support-close");
       const debug = params.get("ftgdebug") === "1";
-      const log = (...args) => { if (debug) console.info("[FTG Box site-check v3]", ...args); };
+      const log = (...args) => { if (debug) console.info("[FTG ad-check]", ...args); };
 
-      // Test mode deliberately bypasses every ad request/probe dependency.
-      if (!notice || !title || !description || !retry || !close) {
-        console.error("[FTG site-check v3] Required notice UI is missing.");
-        return;
-      }
-      const show = (kind, message) => {
-        title.textContent = kind === "blocked" ? "Please disable your Ad Blocker" :
-          kind === "manual" ? "Full-screen notification test passed" : "Advertising resources are unavailable";
-        description.textContent = message;
-        notice.dataset.state = kind;
-        notice.hidden = false;
-        document.documentElement.style.overflow = "hidden";
-        document.body.style.overflow = "hidden";
-        close.focus({ preventScroll: true });
-      };
-      if (params.get("ftgtest") === "1") {
-        show("manual", "The FTG Box full-screen notification is visible and its buttons are ready. This is a manual interface test, not a live content-filter result.");
-        log("manual test displayed");
+      if (!notice || !title || !description || !status || !retry || !document.body) {
+        console.error("[FTG ad-check] Required gate elements are missing.");
         return;
       }
 
@@ -850,60 +838,126 @@
         "https://bancadeltempoidea.org/22/404cbafb67039b0b3baed7cd5abd46af",
         "https://bancadeltempoidea.org/14/0c4be66b5f4068e8040562e67e345102"
       ];
-      const signals = window.__ftgAdSignals || { startedAt: Date.now(), failed: [], loaded: [], onChange: null };
-      let dismissed = false;
+      const signals = window.__ftgAdSignals || {
+        startedAt: Date.now(), failed: [], loaded: [], onChange: null
+      };
+      const baitNames = [
+        "adsbox", "ad-placement", "ad-banner", "ad-unit", "ad-container",
+        "ad-wrapper", "adsbygoogle", "text-ad", "doubleclick", "sponsor-ad",
+        "pub_300x250", "ad-slot", "ad-banner-728x90", "ad-banner-300x250",
+        "ad-slot-1", "ad-slot-2", "adsbygoogle-noablate", "adunit",
+        "ad-unit-container", "advertisement"
+      ];
+
+      let gateActive = params.get("ftg-recheck") === "1";
+      let detected = false;
       let running = false;
-      let lastReport = null;
+      let checksRun = 0;
+      let cleanPasses = 0;
       let scheduled = null;
+      let savedOverflow = null;
+      const originalInert = new Map();
 
-      async function baitCheck() {
-        // Test the selector families used by common ad-filter cosmetic rules.
-        // Do not use !important here: the filter's display:none!important must win.
-        const candidates = [
-          { id: "ad-banner", classes: "adsbox ad-unit ad-placement" },
-          { id: "ad-container", classes: "ad-slot advertisement" },
-          { id: "google_ads_iframe", classes: "adsbygoogle" },
-          { id: "sponsor-ad", classes: "banner-ad advert" },
-          { id: "ad-wrapper", classes: "text-ad ad-wrapper" },
-          { id: "pub_300x250", classes: "doubleclick pub_300x250" },
-          { id: "adunit", classes: "adunit ad-unit-container" },
-          { id: "ad-placement", classes: "advertisement ad-placement" }
-        ];
-        const probes = candidates.map(item => {
-          const element = document.createElement("div");
-          element.id = item.id;
-          element.className = item.classes;
-          element.setAttribute("aria-hidden", "true");
-          element.style.cssText =
-            "position:fixed;left:-10000px;top:0;width:18px;height:18px;" +
-            "min-width:18px;min-height:18px;display:block;visibility:visible;" +
-            "opacity:1;pointer-events:none;";
-          document.body.appendChild(element);
-          return element;
-        });
+      function setLocked(locked) {
+        const root = document.documentElement;
+        const body = document.body;
+        root.classList.toggle("ftg-gate-locked", locked);
+        body.classList.toggle("ftg-gate-locked", locked);
 
+        if (locked) {
+          if (savedOverflow === null) {
+            savedOverflow = {
+              root: root.style.overflow,
+              body: body.style.overflow
+            };
+          }
+          root.style.overflow = "hidden";
+          body.style.overflow = "hidden";
+
+          Array.from(body.children).forEach(element => {
+            if (element === notice || element.tagName === "SCRIPT") return;
+            if (!originalInert.has(element)) originalInert.set(element, element.inert === true);
+            element.inert = true;
+          });
+        } else {
+          if (savedOverflow !== null) {
+            root.style.overflow = savedOverflow.root;
+            body.style.overflow = savedOverflow.body;
+            savedOverflow = null;
+          }
+          originalInert.forEach((wasInert, element) => {
+            if (element.isConnected) element.inert = wasInert;
+          });
+          originalInert.clear();
+        }
+      }
+
+      function renderNotice(kind, message, detail) {
+        title.textContent = kind === "checking" ? "Checking advertising access…" :
+          kind === "manual" ? "FTG Box notification test" :
+          kind === "offline" ? "Internet connection required" :
+          "Please disable your Ad Blocker";
+        description.textContent = message;
+        status.textContent = detail || "";
+        notice.dataset.state = kind;
+        notice.hidden = false;
+        setLocked(true);
+        requestAnimationFrame(() => retry.focus({ preventScroll: true }));
+        log("gate-visible", { kind, detail });
+      }
+
+      function unlockGate() {
+        gateActive = false;
+        detected = false;
+        cleanPasses = 0;
+        notice.hidden = true;
+        notice.removeAttribute("data-state");
+        status.textContent = "";
+        setLocked(false);
+
+        const cleanUrl = new URL(location.href);
+        cleanUrl.searchParams.delete("ftg-recheck");
+        history.replaceState(history.state, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        log("gate-released-after-two-clean-checks");
+      }
+
+      function makeProbe(name) {
+        const element = document.createElement("div");
+        element.id = name;
+        element.className = name;
+        element.setAttribute("aria-hidden", "true");
+        // Deliberately no !important: cosmetic-filter !important rules must remain observable.
+        element.style.cssText =
+          "position:fixed;left:-10000px;top:0;width:12px;height:12px;" +
+          "min-width:12px;min-height:12px;display:block;visibility:visible;" +
+          "opacity:1;pointer-events:none;";
+        document.body.appendChild(element);
+        return element;
+      }
+
+      function isProbeBlocked(element) {
+        if (!element || !element.isConnected) return true;
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        return style.display === "none" ||
+          style.visibility === "hidden" ||
+          style.visibility === "collapse" ||
+          Number(style.opacity) === 0 ||
+          rect.width < 2 || rect.height < 2 ||
+          element.offsetWidth < 2 || element.offsetHeight < 2;
+      }
+
+      async function checkBaits() {
+        const probes = baitNames.map(makeProbe);
         try {
           await new Promise(resolve =>
             requestAnimationFrame(() => requestAnimationFrame(resolve))
           );
-          const blocked = probes.filter(element => {
-            if (!element.isConnected) return true;
-            const style = getComputedStyle(element);
-            const rect = element.getBoundingClientRect();
-            return style.display === "none" ||
-              style.visibility === "hidden" ||
-              style.visibility === "collapse" ||
-              Number(style.opacity) === 0 ||
-              rect.width < 2 || rect.height < 2 ||
-              element.offsetWidth < 2 || element.offsetHeight < 2;
-          });
+          const blocked = probes.filter(isProbeBlocked);
           return {
             blockedCount: blocked.length,
             total: probes.length,
-            selectors: blocked.map(element => ({
-              id: element.id,
-              classes: element.className
-            }))
+            selectors: blocked.map(element => element.id)
           };
         } finally {
           probes.forEach(element => element.remove());
@@ -921,107 +975,185 @@
         return urls;
       }
 
+      function schedule(reason, delay) {
+        clearTimeout(scheduled);
+        scheduled = setTimeout(() => {
+          scheduled = null;
+          check(reason);
+        }, delay);
+      }
+
+      function scheduleNext() {
+        if (detected || checksRun >= 6) return;
+        const delays = [1500, 2500, 4000, 6000, 8000];
+        schedule("scheduled_" + (checksRun + 1), delays[Math.min(checksRun - 1, delays.length - 1)] || 8000);
+      }
+
       async function check(reason) {
-        if (running || dismissed || !document.body) return lastReport;
+        if (running || detected || !document.body) return;
         running = true;
         try {
-          const failed = Array.from(new Set(signals.failed || []));
-          const loaded = Array.from(new Set(signals.loaded || []));
+          const failedUrls = Array.from(new Set(signals.failed || []));
+          const loadedUrls = Array.from(new Set(signals.loaded || []));
           const tags = getAdTags();
-          const cosmetic = await baitCheck();
+          const baits = await checkBaits();
           const native = document.getElementById("container-b55783ba6f1ef2ad5e8905709d839e10");
           const adArea = native && native.closest(".ad-area");
           const nativeHidden = Boolean(native && (
-            native.hidden || getComputedStyle(native).display === "none" ||
+            native.hidden ||
+            getComputedStyle(native).display === "none" ||
             getComputedStyle(native).visibility === "hidden" ||
-            (adArea && (getComputedStyle(adArea).display === "none" || getComputedStyle(adArea).visibility === "hidden"))
+            (adArea && (
+              getComputedStyle(adArea).display === "none" ||
+              getComputedStyle(adArea).visibility === "hidden"
+            ))
           ));
           const elapsed = Date.now() - signals.startedAt;
-          const oldEnough = elapsed >= 9000;
-          const missing = oldEnough ? expected.filter(url => !tags.has(url)) : [];
-          const requestFailed = failed.length > 0;
-          const blocked = requestFailed || cosmetic.blockedCount >= 1 || nativeHidden;
-
-          // Adsterra may fail to execute silently if a filter substitutes an empty script.
-          // Confirm that the in-page placements have actually rendered as a secondary signal.
-          const adAreaElements = adArea
-            ? adArea.querySelectorAll("iframe, img, a").length
-            : 0;
+          const missing = elapsed >= 9000 ? expected.filter(url => !tags.has(url)) : [];
+          const adAreaElements = adArea ? adArea.querySelectorAll("iframe, img, a").length : 0;
           const nativeChildren = native ? native.childElementCount : 0;
           const placementUnconfirmed = elapsed >= 15000 &&
             Boolean(adArea && adAreaElements === 0 && nativeChildren === 0);
 
-          const unavailable = missing.length > 0 || placementUnconfirmed;
-          const state = navigator.onLine === false ? "offline" :
-            blocked ? "blocked" :
-            placementUnconfirmed ? "delivery_unconfirmed" :
-            unavailable ? "unavailable" : "clear";
+          // Keep the stricter single-signal threshold, but preserve the evidence for this page load.
+          const networkSignal = failedUrls.length >= 1;
+          const cosmeticSignal = baits.blockedCount >= 1;
+          const blockedNow = networkSignal || cosmeticSignal || nativeHidden || missing.length >= 1;
 
-          lastReport = {
-            reason, state, failedCount: failed.length, loadedCount: loaded.length,
-            missingCount: missing.length,
-            cosmeticBlockedCount: cosmetic.blockedCount,
-            cosmeticProbeTotal: cosmetic.total,
-            cosmeticBlockedSelectors: cosmetic.selectors,
+          const report = {
+            reason,
+            state: blockedNow ? "blocked" : (navigator.onLine === false ? "offline" : "clear"),
+            failedAdScripts: failedUrls,
+            loadedAdScripts: loadedUrls,
+            missingScripts: missing,
+            blockedBaits: baits.blockedCount,
+            totalBaits: baits.total,
+            blockedSelectors: baits.selectors,
             nativeContainerHidden: nativeHidden,
             adAreaElementCount: adAreaElements,
             nativeContainerChildCount: nativeChildren,
-            placementUnconfirmed: placementUnconfirmed,
+            placementUnconfirmed,
+            cleanPasses,
             checkedAt: new Date().toISOString()
           };
-          window.__ftgAdDetectionV3 = lastReport;
-          log(lastReport);
+          window.__ftgAdDetectionV4 = report;
+          log(report);
+          checksRun++;
 
-          if (state === "blocked") {
-            show("blocked", "Some advertising resources or page elements appear to be filtered. A browser filter may be responsible, but provider or network/DNS problems can produce the same result. Allow FTG Box in your content-filter settings if you use one. Browsing and video playback remain available.");
-          } else if (state === "delivery_unconfirmed") {
-            show("unavailable", "FTG Box could not confirm that its in-page advertising placements rendered. A content filter, empty ad inventory, provider outage, or network/DNS issue can cause this. The website and video player remain available.");
-          } else if (state === "unavailable") {
-            show("unavailable", "One or more expected advertising resources are missing. A content filter, provider outage, or network/DNS issue may be responsible. FTG Box remains accessible.");
-          } else if (state === "clear" || state === "offline") {
-            notice.hidden = true;
-            document.documentElement.style.overflow = "";
-            document.body.style.overflow = "";
+          if (blockedNow) {
+            gateActive = true;
+            cleanPasses = 0;
+            detected = true;
+            renderNotice(
+              "blocked",
+              "FTG Box detected that one or more advertising scripts or ad-related page elements may be blocked. Please disable your content blocker for this website, then reload and check again. An ad-provider outage or network/DNS problem can also cause a detection."
+            );
+            return;
           }
-          return lastReport;
+
+          if (navigator.onLine === false) {
+            if (gateActive) {
+              renderNotice(
+                "offline",
+                "FTG Box cannot verify advertising access while this device appears to be offline. Reconnect to the internet, then use the button below to reload and check again."
+              );
+              scheduleNext();
+            }
+            return;
+          }
+
+          if (gateActive) {
+            cleanPasses++;
+            if (cleanPasses >= 2) {
+              unlockGate();
+              return;
+            }
+            renderNotice(
+              "checking",
+              "No blocking signal was found in the first check. The page will remain locked until a second consecutive clean check completes.",
+              "Verification " + cleanPasses + " of 2"
+            );
+            scheduleNext();
+            return;
+          }
+
+          // No hard gate for an empty ad impression: no-fill/provider delivery is not proof of an ad blocker.
+          if (placementUnconfirmed) {
+            log("ad-placement-not-confirmed; not treated as a blocker");
+          }
+          scheduleNext();
         } catch (error) {
-          log("check failed", error);
-          return lastReport;
+          log("check-error", String(error));
+          if (gateActive) {
+            renderNotice(
+              "checking",
+              "FTG Box could not complete the verification. The page will remain locked; check your connection and reload to try again."
+            );
+          }
         } finally {
           running = false;
         }
       }
 
-      function schedule(reason, delay) {
-        clearTimeout(scheduled);
-        scheduled = setTimeout(() => check(reason), delay);
-      }
       retry.addEventListener("click", () => {
         retry.disabled = true;
         retry.textContent = "Reloading and checking…";
-        location.reload();
-      });
-      close.addEventListener("click", () => {
-        dismissed = true;
-        notice.hidden = true;
-        document.documentElement.style.overflow = "";
-        document.body.style.overflow = "";
+        setLocked(true);
+
+        const nextUrl = new URL(location.href);
+        nextUrl.searchParams.delete("ftgtest");
+        nextUrl.searchParams.set("ftg-recheck", "1");
+        location.replace(nextUrl.toString());
       });
 
-      // Rerun as soon as an actual provider script reports load/error.
+      document.addEventListener("keydown", event => {
+        if (!gateActive || notice.hidden) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+        } else if (event.key === "Tab") {
+          event.preventDefault();
+          retry.focus();
+        }
+      }, true);
+
       signals.onChange = (url, state) => {
-        log("provider script", state, url);
-        schedule("provider_" + state, 150);
+        log("provider-script", state, url);
+        if (!detected) schedule("provider_" + state, 200);
       };
 
-      [1000, 4000, 9500, 15000, 20000].forEach((delay, index) => {
-        setTimeout(() => check("scheduled_" + (index + 1)), delay);
+      window.addEventListener("pageshow", () => {
+        if (!detected) schedule("pageshow", 100);
       });
-      window.addEventListener("pageshow", () => schedule("pageshow", 100));
-      window.addEventListener("online", () => schedule("online", 100));
+      window.addEventListener("online", () => {
+        if (!detected) schedule("online", 100);
+      });
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") schedule("tab_visible", 100);
+        if (document.visibilityState === "visible" && !detected) {
+          schedule("tab-visible", 100);
+        }
       });
+      window.addEventListener("pagehide", () => clearTimeout(scheduled), { once: true });
+
+      if (params.get("ftgtest") === "1") {
+        gateActive = true;
+        detected = true;
+        renderNotice(
+          "manual",
+          "The FTG Box full-screen gate is visible and the retry button works. This is an interface test, not a live ad-block detection."
+        );
+        retry.textContent = "Reload &amp; Run Live Check";
+        log("manual-gate-test");
+        return;
+      }
+
+      if (gateActive) {
+        renderNotice(
+          "checking",
+          "FTG Box is rechecking advertising access. This screen will remain locked until two consecutive clean checks finish."
+        );
+      }
+
       check("initial");
     })();
   </script>
