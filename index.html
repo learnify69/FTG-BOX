@@ -1089,7 +1089,13 @@
             detected = true;
             renderNotice(
               "blocked",
-              "FTG Box detected that one or more advertising scripts or ad-related page elements may be blocked. Please disable your content blocker for this website, then reload and check again. An ad-provider outage or network/DNS problem can also cause a detection."
+              recoveryMode
+                ? "FTG Box still detects cosmetic filtering or a hidden ad placement during recovery. Check that all content-blocking extensions are disabled for this website, then reload and check again."
+                : "FTG Box detected that one or more advertising scripts or ad-related page elements may be blocked. Please disable your content blocker for this website, then reload and check again. An ad-provider outage or network/DNS problem can also cause a detection.",
+              "Filtered elements: " + baits.blockedCount + "/" + baits.total +
+                " · hidden ad container: " + (nativeHidden ? "yes" : "no") +
+                " · failed ad scripts: " + failedUrls.length +
+                " · missing script tags: " + missing.length
             );
             return;
           }
